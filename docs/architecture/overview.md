@@ -8,7 +8,7 @@ src/
                      recurrence. Ported from obsidian-tasks (MIT). No `obsidian` import.
   index/             TaskIndex: scans the vault, keeps tasks per file, updates on vault events,
                      answers queries (by date range, status, goal, file). Thin Obsidian adapter + pure core.
-  journal/           (Goal "journal") Periodic notes: daily…yearly, templates, carry-over.
+  journal/           Periodic notes: daily…yearly, templates, carry-over. See journal.md.
   views/             (Goal "views") Year / Quarter / Month / Week / Day timeline, goal tree.
   reminders/         (Goal "reminders") Reminder scheduling, ntfy client, delivery channels.
   ai/                (Goal "ai") Backend adapters (from AI Scheduler), change sets, approval.
