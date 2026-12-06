@@ -9,7 +9,7 @@ src/
   index/             TaskIndex: scans the vault, keeps tasks per file, updates on vault events,
                      answers queries (by date range, status, goal, file). Thin Obsidian adapter + pure core.
   journal/           Periodic notes: daily…yearly, templates, carry-over. See journal.md.
-  views/             The yearplan view: Year / Quarter / Month / Week / Day timeline, goal tree. See views.md.
+  views/             The yearplan view: Year / Quarter / Month / Week / Day timeline, task details. See views.md.
   reminders/         (Goal "reminders") Reminder scheduling, ntfy client, delivery channels.
   ai/                (Goal "ai") Backend adapters (from AI Scheduler), change sets, approval.
 tests/               vitest unit tests for the pure modules.
@@ -29,4 +29,4 @@ Tasks emoji format, plus Dataview inline fields for what Tasks lacks:
 
 - `[estimate:: 90m | 3h | 1h30m]` Effort estimate.
 - `[remind:: <spec>]` repeatable. Fixed: `YYYY-MM-DD HH:mm`. Relative: `<due|scheduled|start>-<n><m|h|d|w>` optionally `@HH:mm`, e.g. `due-1d@09:00`.
-- `[goal:: <name or [[link]]>]` the Goal or Milestone the Task belongs to.
+- `[goal:: <name or [[link]]>]` a goal label. Parsed and kept on the line, but no view shows it.

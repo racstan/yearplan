@@ -61,13 +61,11 @@ describe('tasks per day', () => {
 	it('buckets density', () => {
 		expect([0, 1, 2, 3, 4, 6, 7, 20].map(densityLevel)).toEqual([0, 1, 2, 2, 3, 3, 4, 4]);
 	});
-	it('builds the year model with counts and deadlines', () => {
-		const year = yearModel(moment, 2026, tasks, ['2026-05-31']);
+	it('builds the year model with counts', () => {
+		const year = yearModel(moment, 2026, tasks);
 		expect(year).toHaveLength(12);
 		expect(year[2].name).toBe('March');
 		expect(year[2].counts.get('2026-03-02')).toBe(2);
-		expect(year[4].deadlines.has('2026-05-31')).toBe(true);
-		expect(year[3].deadlines.size).toBe(0);
 	});
 	it('groups a quarter by month and week', () => {
 		const q = quarterModel(d('2026-02-10'), tasks);

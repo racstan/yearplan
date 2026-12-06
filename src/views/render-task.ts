@@ -2,10 +2,10 @@
 import { setIcon } from 'obsidian';
 import { isDone, type Priority, type Task } from '../tasks/task';
 import { formatEstimate } from '../tasks/fields';
-import type { Progress } from './goal-tree';
-import { progressRatio } from './goal-tree';
 import { formatTimeRange, parseTimeBlock, stripTimeRange } from './time-block';
 import type { ViewContext } from './view-context';
+import { attachReminderMenu, showReminderMenu } from './reminder-menu';
+import { openTask } from './task-details';
 
 const PRIORITY_GLYPH: Partial<Record<Priority, string>> = { highest: '!!!', high: '!!', medium: '!', low: '↓', lowest: '↓↓' };
 
@@ -52,9 +52,18 @@ export function renderTaskRow(parent: HTMLElement, task: Task, ctx: ViewContext,
 	if (task.scheduledDate) chip(chips, 'scheduled', 'calendar-clock', shortDate(ctx, task.scheduledDate));
 	if (task.startDate) chip(chips, 'start', 'play', `Start ${shortDate(ctx, task.startDate)}`);
 	if (task.estimateMinutes !== null) chip(chips, 'estimate', 'timer', formatEstimate(task.estimateMinutes));
-	if (task.goal) chip(chips, 'goal', 'target', task.goal.replace(/^\[\[|\]\]$/g, '').split('|').pop() ?? task.goal);
+	if (task.reminders.length > 0) chip(chips, 'reminder', 'bell', String(task.reminders.length));
 	if (chips.childElementCount === 0) chips.remove();
-	row.addEventListener('click', (e) => void ctx.actions.open(task, e.ctrlKey || e.metaKey));
+	if (!isDone(task)) {
+		const bell = row.createDiv({ cls: 'clickable-icon yearplan-remind-btn', attr: { 'aria-label': 'Add reminder' } });
+		setIcon(bell, 'bell-plus');
+		bell.addEventListener('click', (e) => {
+			e.stopPropagation();
+			showReminderMenu(task, ctx, e);
+		});
+		attachReminderMenu(row, task, ctx);
+	}
+	row.addEventListener('click', (e) => openTask(task, ctx, e));
 	if (opts.draggable) makeDraggable(row, task);
 	return row;
 }
@@ -68,9 +77,10 @@ export function renderTaskPill(parent: HTMLElement, task: Task, ctx: ViewContext
 	pill.setAttr('aria-label', task.description);
 	pill.addEventListener('click', (e) => {
 		e.stopPropagation();
-		void ctx.actions.open(task, e.ctrlKey || e.metaKey);
+		openTask(task, ctx, e);
 	});
 	makeDraggable(pill, task);
+	if (!isDone(task)) attachReminderMenu(pill, task, ctx);
 	return pill;
 }
 
@@ -114,15 +124,6 @@ export function dropTarget(el: HTMLElement, ctx: ViewContext, onDrop: (task: Tas
 		e.preventDefault();
 		onDrop(task, e);
 	});
-}
-
-export function renderProgress(parent: HTMLElement, progress: Progress): HTMLElement {
-	const ratio = progressRatio(progress);
-	const bar = parent.createDiv({ cls: 'yearplan-progress', attr: { role: 'progressbar', 'aria-valuenow': String(Math.round(ratio * 100)), 'aria-valuemin': '0', 'aria-valuemax': '100' } });
-	const fill = bar.createDiv({ cls: 'yearplan-progress-fill' });
-	fill.style.setProperty('--yearplan-progress', `${Math.round(ratio * 100)}%`);
-	fill.toggleClass('is-complete', progress.total > 0 && progress.done === progress.total);
-	return bar;
 }
 
 export function renderEmpty(parent: HTMLElement, icon: string, text: string, ctx?: ViewContext, date?: string): HTMLElement {

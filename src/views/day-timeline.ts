@@ -3,6 +3,8 @@
 // place it, or tap an empty slot to pick a Task. Times are written back to the Task line.
 // Layout and drag maths follow obsidian-day-planner (MIT); see `time-block.ts`.
 import { Menu, setIcon } from 'obsidian';
+import { attachReminderMenu } from './reminder-menu';
+import { openTask } from './task-details';
 import { isDone, type Task } from '../tasks/task';
 import { taskDay } from './calendar';
 import { dropTarget, renderEmpty, renderTaskPill, renderTaskRow, shortDate, droppedTask } from './render-task';
@@ -188,6 +190,7 @@ function renderBlock(
 	const inner = el.createDiv({ cls: 'yearplan-block-inner' });
 	inner.createDiv({ cls: 'yearplan-block-title', text: block.title || block.task.description });
 	const time = inner.createDiv({ cls: 'yearplan-block-time', text: formatTimeRange(block).replace(' - ', '–') });
+	if (!isDone(block.task)) attachReminderMenu(el, block.task, ctx);
 	const handle = el.createDiv({ cls: 'yearplan-block-handle', attr: { 'aria-label': 'Drag to change the end' } });
 
 	// Move (whole block) or resize (bottom handle) with pointer events, so mouse, pen and touch all work.
@@ -223,14 +226,14 @@ function renderBlock(
 				}
 			}
 		};
-		const onUp = () => {
+		const onUp = (ev: PointerEvent) => {
 			el.releasePointerCapture(e.pointerId);
 			el.removeEventListener('pointermove', onMove);
 			el.removeEventListener('pointerup', onUp);
 			el.removeEventListener('pointercancel', onUp);
 			el.removeClass('is-dragging');
 			if (!moved) {
-				if (mode === 'move') void ctx.actions.open(block.task);
+				if (mode === 'move') openTask(block.task, ctx, ev);
 				return;
 			}
 			if (range.start === block.start && range.end === block.end && targetDay === day) return;

@@ -13,7 +13,6 @@ export function renderMonth(el: HTMLElement, ctx: ViewContext): void {
 	const grid = el.createDiv({ cls: 'yearplan-month' });
 	grid.style.setProperty('--yearplan-weeks', String(weeks.length));
 	for (const name of weekdayNames(ctx.m)) grid.createDiv({ cls: 'yearplan-month-head', text: name });
-	const deadlines = new Set(ctx.tree.goals.map((g) => g.task.dueDate).filter(Boolean));
 	for (const day of weeks.flat()) {
 		const cell = grid.createDiv({ cls: 'yearplan-month-cell' });
 		cell.toggleClass('is-outside', !day.inMonth);
@@ -21,7 +20,6 @@ export function renderMonth(el: HTMLElement, ctx: ViewContext): void {
 		cell.toggleClass('is-today', day.date === ctx.today);
 		const num = cell.createDiv({ cls: 'yearplan-month-num' });
 		num.createSpan({ cls: 'yearplan-month-num-text', text: String(day.day) });
-		if (deadlines.has(day.date)) num.createSpan({ cls: 'yearplan-deadline-dot', attr: { 'aria-label': 'Goal due' } });
 		num.addEventListener('click', (e) => {
 			e.stopPropagation();
 			ctx.goTo('day', day.date);
