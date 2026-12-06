@@ -16,6 +16,8 @@ export interface ReminderState {
 	lastRun: number | null;
 	/** What is queued on ntfy: sequence ID → time and content hash. */
 	ntfyQueue: QueueState;
+	/** The ntfy server and topic the queue was made on; when they change, the old queue is cancelled there. */
+	ntfyTarget: { server: string; topic: string } | null;
 	/** Moments already delivered locally ('<ms>|<key>'), pruned after 2 days. */
 	fired: string[];
 }
@@ -23,14 +25,17 @@ export interface ReminderState {
 const TICK_MS = 30_000;
 const SYNC_MS = 300_000;
 const CHANGE_DEBOUNCE_MS = 10_000;
-const MAX_CALLS = 50;
+/** ntfy's default burst is 60 requests per visitor, then one per 5 s; stay well under it. */
+const MAX_CALLS = 30;
 const ERROR_NOTICE_MS = 3_600_000;
 
 export function readReminderState(raw: unknown): ReminderState {
-	const state: ReminderState = { lastRun: null, ntfyQueue: {}, fired: [] };
+	const state: ReminderState = { lastRun: null, ntfyQueue: {}, ntfyTarget: null, fired: [] };
 	if (typeof raw !== 'object' || raw === null) return state;
 	const r = raw as Record<string, unknown>;
 	if (typeof r.lastRun === 'number' && Number.isFinite(r.lastRun)) state.lastRun = r.lastRun;
+	const t = r.ntfyTarget as { server?: unknown; topic?: unknown } | null | undefined;
+	if (t && typeof t.server === 'string' && typeof t.topic === 'string') state.ntfyTarget = { server: t.server, topic: t.topic };
 	if (Array.isArray(r.fired)) state.fired = r.fired.filter((f): f is string => typeof f === 'string');
 	if (typeof r.ntfyQueue === 'object' && r.ntfyQueue !== null) {
 		for (const [id, e] of Object.entries(r.ntfyQueue as Record<string, unknown>)) {
@@ -44,7 +49,7 @@ export function readReminderState(raw: unknown): ReminderState {
 const tagFor = (m: ReminderMoment): string => (m.kind === 'digest' ? 'calendar' : m.kind === 'escalation' ? 'warning' : 'bell');
 
 export class ReminderService {
-	state: ReminderState = { lastRun: null, ntfyQueue: {}, fired: [] };
+	state: ReminderState = { lastRun: null, ntfyQueue: {}, ntfyTarget: null, fired: [] };
 	private readonly actions: TaskActions;
 	private lastTick = Date.now();
 	private lastSave = 0;
@@ -211,6 +216,7 @@ export class ReminderService {
 	private async doSync(): Promise<void> {
 		const s = this.s;
 		const now = new Date();
+		await this.leaveOldTarget(now);
 		const state = this.state.ntfyQueue;
 		const on = s.enabled && s.channels.ntfy && s.ntfy.topic !== '';
 		let publish: ReminderMoment[] = [];
@@ -224,29 +230,55 @@ export class ReminderService {
 			cancel = s.ntfy.topic === '' ? [] : Object.keys(state).filter((id) => state[id].at > now.getTime());
 			next = {};
 		}
+		// Apply each call to the saved queue as it succeeds, so a failure (429, offline) keeps what was done
+		// and the next sync only does the rest.
 		const client = ntfyClientFor(s);
+		const done: QueueState = { ...state };
+		const save = () => {
+			this.state.ntfyQueue = done;
+			this.state.ntfyTarget = Object.keys(done).length > 0 ? { server: s.ntfy.server, topic: s.ntfy.topic } : null;
+			this.persist();
+		};
 		let calls = 0;
-		for (const id of cancel) {
-			if (calls >= MAX_CALLS) next[id] = state[id];
-			else {
+		try {
+			for (const id of cancel) {
+				if (calls >= MAX_CALLS) break;
 				await client.cancel(id);
+				delete done[id];
 				calls++;
 			}
-		}
-		for (const m of publish) {
-			if (calls >= MAX_CALLS) {
-				if (state[m.key]) next[m.key] = state[m.key];
-				else delete next[m.key];
-				continue;
+			for (const m of publish) {
+				if (calls >= MAX_CALLS) break;
+				await client.publish(
+					{ sequenceId: m.key, title: m.title, message: m.body, priority: m.priority, tags: [tagFor(m)], click: this.click(m), at: m.at },
+					now,
+				);
+				done[m.key] = next[m.key];
+				calls++;
 			}
-			await client.publish(
-				{ sequenceId: m.key, title: m.title, message: m.body, priority: m.priority, tags: [tagFor(m)], click: this.click(m), at: m.at },
-				now,
-			);
-			calls++;
+			// Entries neither wanted nor cancellable any more (their time has passed) are dropped.
+			for (const id of Object.keys(done)) if (!(id in next) && !cancel.includes(id)) delete done[id];
+		} finally {
+			save();
 		}
-		this.state.ntfyQueue = next;
-		this.persist();
+	}
+
+	/** After the server or topic changed: cancel what is still queued on the old one (best effort) and start afresh. */
+	private async leaveOldTarget(now: Date): Promise<void> {
+		const old = this.state.ntfyTarget;
+		const s = this.s;
+		if (!old || (old.server === s.ntfy.server && old.topic === s.ntfy.topic)) return;
+		const client = ntfyClientFor(s, old);
+		const future = Object.keys(this.state.ntfyQueue).filter((id) => this.state.ntfyQueue[id].at > now.getTime()).slice(0, MAX_CALLS);
+		for (const id of future) {
+			try {
+				await client.cancel(id);
+			} catch {
+				// The old server may be gone; its queued messages then arrive there or nowhere.
+			}
+		}
+		this.state.ntfyQueue = {};
+		this.state.ntfyTarget = null;
 	}
 
 	private reportError(e: unknown): void {

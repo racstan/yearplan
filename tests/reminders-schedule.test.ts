@@ -115,7 +115,7 @@ describe('lead time', () => {
 describe('escalation', () => {
 	const tasks = parse('- [ ] Late 📅 2026-10-10');
 	it('repeats after the due moment following the steps, the last step repeating', () => {
-		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440, 720], maxPerDay: 5 } });
+		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440, 720], maxPerDay: 5, maxDays: 14 } });
 		const m = run(tasks, s, '2026-10-10', '2026-10-14');
 		expect(m.every((x) => x.kind === 'escalation')).toBe(true);
 		expect(m.map((x) => x.at)).toEqual([
@@ -129,14 +129,19 @@ describe('escalation', () => {
 		expect(m[0].body).toBe('Overdue since Sat 10 Oct');
 	});
 	it('caps moments per calendar day', () => {
-		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [720], maxPerDay: 1 } });
+		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [720], maxPerDay: 1, maxDays: 14 } });
 		const m = run(tasks, s, '2026-10-10', '2026-10-13');
 		expect(m.map((x) => x.at)).toEqual([at('2026-10-10 21:00'), at('2026-10-11 09:00'), at('2026-10-12 09:00')]);
 	});
 	it('is priority 4, then 5 after three days overdue', () => {
-		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440], maxPerDay: 3 } });
+		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440], maxPerDay: 3, maxDays: 14 } });
 		const m = run(tasks, s, '2026-10-10', '2026-10-16', at('2026-10-15 10:00'));
 		expect(m.map((x) => x.priority)).toEqual([4, 4, 5, 5, 5]);
+	});
+	it('stops maxDays after the due moment', () => {
+		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440], maxPerDay: 3, maxDays: 2 } });
+		const m = run(tasks, s, '2026-10-10', '2026-10-20', at('2026-10-19 10:00'));
+		expect(m.map((x) => x.at)).toEqual([at('2026-10-11 09:00'), at('2026-10-12 09:00')]);
 	});
 	it('does nothing for a Task that is not overdue', () => {
 		const s = S({ defaultRules: [] });

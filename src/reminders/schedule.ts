@@ -145,8 +145,10 @@ function taskMoments(task: Task, s: ReminderSettings, lo: Date, to: Date, now: D
 		if (due && due.getTime() < now.getTime()) {
 			const perDay = new Map<string, number>();
 			let t = due.getTime();
-			for (let i = 0; t < to.getTime() && i < 2000; i++) {
+			const stop = Math.min(to.getTime(), due.getTime() + s.escalation.maxDays * DAY_MS);
+			for (let i = 0; t < stop && i < 2000; i++) {
 				t += Math.max(1, s.escalation.steps[Math.min(i, s.escalation.steps.length - 1)]) * MIN_MS;
+				if (t > stop) break;
 				const at = new Date(t);
 				const dk = dayKey(at);
 				const n = perDay.get(dk) ?? 0;

@@ -46,8 +46,9 @@ export class NtfyClient {
 		if (!ID.test(sequenceId)) throw new NtfyError('Invalid ntfy sequence ID', 0);
 	}
 
-	private async run(req: HttpRequest): Promise<void> {
+	private async run(req: HttpRequest, okStatuses: number[] = []): Promise<void> {
 		const res = await this.send(req);
+		if (okStatuses.includes(res.status)) return;
 		if (res.status < 200 || res.status >= 300) throw new NtfyError(`ntfy request failed with status ${res.status}`, res.status);
 	}
 
@@ -71,8 +72,9 @@ export class NtfyClient {
 		});
 	}
 
+	/** Cancels a scheduled message; one the server no longer has (404) counts as cancelled. */
 	async cancel(sequenceId: string): Promise<void> {
 		this.check(this.config.topic, sequenceId);
-		await this.run({ url: `${this.base()}/${this.config.topic}/${sequenceId}`, method: 'DELETE', headers: this.headers() });
+		await this.run({ url: `${this.base()}/${this.config.topic}/${sequenceId}`, method: 'DELETE', headers: this.headers() }, [404]);
 	}
 }

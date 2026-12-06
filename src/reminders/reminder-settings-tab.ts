@@ -183,6 +183,7 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 		return true;
 	}, '1d, 1d, 12h, 12h, 6h');
 	number(containerEl, 'Maximum per day', 'Most escalation reminders for one task on one day.', () => s.escalation.maxPerDay, (v) => (s.escalation.maxPerDay = Math.floor(v)), 1, 48);
+	number(containerEl, 'Stop after (days)', 'Stop escalating a task this many days after it became overdue.', () => s.escalation.maxDays, (v) => (s.escalation.maxDays = Math.floor(v)), 1, 365);
 
 	new Setting(containerEl).setName('Upcoming digest').setHeading();
 	toggle(containerEl, 'Enabled', 'A summary of what is due or scheduled in the coming weeks.', () => s.digest.enabled, (v) => (s.digest.enabled = v));

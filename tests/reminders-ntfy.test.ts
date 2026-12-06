@@ -84,6 +84,10 @@ describe('NtfyClient.cancel', () => {
 		const { c } = client('', 500);
 		await expect(c.cancel('a')).rejects.toMatchObject({ status: 500 });
 	});
+	it('counts a message the server no longer has (404) as cancelled', async () => {
+		const { c } = client('', 404);
+		await expect(c.cancel('a')).resolves.toBeUndefined();
+	});
 });
 
 function moment(key: string, at: Date, body = 'Due today', over: Partial<ReminderMoment> = {}): ReminderMoment {

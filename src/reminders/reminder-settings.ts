@@ -11,7 +11,8 @@ export interface ReminderSettings {
 	defaultRules: string[];
 	leadTime: { enabled: boolean; focusHoursPerDay: number; bufferDays: number };
 	/** Minutes between repeats after the due moment; the last step repeats. */
-	escalation: { enabled: boolean; steps: number[]; maxPerDay: number };
+	/** maxDays: stop escalating a Task this many days after its due moment. */
+	escalation: { enabled: boolean; steps: number[]; maxPerDay: number; maxDays: number };
 	digest: { enabled: boolean; frequency: 'daily' | 'weekly'; time: string; weekday: number; weeksAhead: number };
 	/** May wrap midnight. */
 	quietHours: { enabled: boolean; start: string; end: string };
@@ -26,7 +27,7 @@ export function defaultReminderSettings(): ReminderSettings {
 		defaultTime: '09:00',
 		defaultRules: ['due-1d@09:00', 'due@09:00'],
 		leadTime: { enabled: true, focusHoursPerDay: 4, bufferDays: 1 },
-		escalation: { enabled: true, steps: [1440, 1440, 720, 720, 360], maxPerDay: 3 },
+		escalation: { enabled: true, steps: [1440, 1440, 720, 720, 360], maxPerDay: 3, maxDays: 14 },
 		digest: { enabled: true, frequency: 'daily', time: '08:00', weekday: 1, weeksAhead: 2 },
 		quietHours: { enabled: true, start: '22:00', end: '07:00' },
 		catchUpHours: 12,
@@ -82,6 +83,7 @@ export function normalizeReminderSettings(saved: unknown): ReminderSettings {
 			enabled: bool(es.enabled, d.escalation.enabled),
 			steps: steps.length > 0 ? steps : d.escalation.steps,
 			maxPerDay: num(es.maxPerDay, d.escalation.maxPerDay, 1, 48, true),
+			maxDays: num(es.maxDays, d.escalation.maxDays, 1, 365, true),
 		},
 		digest: {
 			enabled: bool(dg.enabled, d.digest.enabled),

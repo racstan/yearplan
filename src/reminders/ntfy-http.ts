@@ -8,6 +8,6 @@ export const requestSend: HttpSend = async (req) => {
 	return { status: res.status, text: res.text };
 };
 
-export function ntfyClientFor(s: ReminderSettings): NtfyClient {
-	return new NtfyClient({ server: s.ntfy.server, topic: s.ntfy.topic, token: s.ntfy.token }, requestSend);
+export function ntfyClientFor(s: ReminderSettings, target?: { server: string; topic: string }): NtfyClient {
+	return new NtfyClient({ server: target?.server ?? s.ntfy.server, topic: target?.topic ?? s.ntfy.topic, token: s.ntfy.token }, requestSend);
 }
