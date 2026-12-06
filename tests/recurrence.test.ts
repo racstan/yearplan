@@ -29,6 +29,10 @@ describe('nextReferenceDate', () => {
 });
 
 describe('nextOccurrence', () => {
+	it('keeps relative reminders and drops fixed ones', () => {
+		const next = nextOccurrence(parse('- [ ] Rent 🔁 every month 📅 2026-04-10 [remind:: due-1d] [remind:: 2026-04-08 09:00]'), '2026-04-10')!;
+		expect(next.reminders).toEqual([{ kind: 'relative', anchor: 'due', offsetMinutes: -1440 }]);
+	});
 	it('shifts all dates by the same distance', () => {
 		const t = parse('- [ ] a 🛫 2026-03-08 ⏳ 2026-03-09 📅 2026-03-10 🔁 every week');
 		const n = nextOccurrence(t, '2026-03-12')!;

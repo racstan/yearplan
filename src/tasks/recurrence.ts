@@ -64,7 +64,8 @@ export function nextReferenceDate(rule: string, base: string): string | null {
 
 /**
  * The next occurrence of a recurring task: dates shifted by the same distance as the reference date moved,
- * open again, not done, with no id, dependencies or block link (as Tasks does). Null when the task does not recur.
+ * open again, not done, with no id, dependencies or block link (as Tasks does). Fixed reminders are dropped,
+ * since their moment has passed; relative ones move with the dates. Null when the task does not recur.
  * `completedOn` is 'YYYY-MM-DD'; it is the base for 'when done' rules and for tasks without any date.
  */
 export function nextOccurrence(task: Task, completedOn: string): Task | null {
@@ -86,6 +87,7 @@ export function nextOccurrence(task: Task, completedOn: string): Task | null {
 		id: '',
 		dependsOn: [],
 		blockLink: null,
+		reminders: task.reminders.filter((r) => r.kind === 'relative'),
 		originalMarkdown: '',
 	};
 }
