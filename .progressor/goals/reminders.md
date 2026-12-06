@@ -1,3 +1,137 @@
 # Reminders and ntfy
 
 ## Tasks
+
+- [x] Check ntfy docs, write reminders.md ^t1
+  - summary: Record ntfy's scheduled-delivery limits (10 s to 3 days), update by sequence ID, cancel by DELETE, auth and rate limits; describe the reminders module.
+  - code: `docs/architecture/reminders.md`
+  - branch: main
+  - uncommitted: yes
+  - estimate: 20m
+  - finished: 2026-12-06T16:54:19.991Z
+  - added: 2026-12-06T16:54:19.992Z by AI
+  - updated: 2026-12-06T16:54:20.112Z by AI
+- [x] Pure scheduler and settings ^t2
+  - summary: Turn Tasks into Reminder moments: fixed, relative, default rules, lead time from estimate, escalation, digest, quiet hours, catch-up window.
+  - code: `src/reminders/schedule.ts`
+  - code: `src/reminders/reminder-settings.ts`
+  - code: `tests/reminders-schedule.test.ts`
+  - helper: Sonnet
+  - commits: df86830
+  - branch: reminders-core
+  - tests: 165 passed
+  - estimate: 1h 30m
+  - time spent: 10m
+  - started: 2026-12-06T16:54:56.013Z
+  - finished: 2026-12-06T17:04:41.674Z
+  - added: 2026-12-06T16:54:19.992Z by AI
+  - updated: 2026-12-06T17:04:41.856Z by AI
+- [x] ntfy client and queue sync ^t3
+  - summary: Publish with delay, priority, tags and click link; diff the wanted moments against the queued ones and publish, replace or cancel; tested against a local ntfy server in Docker.
+  - code: `src/reminders/ntfy.ts`
+  - code: `src/reminders/ntfy-queue.ts`
+  - code: `tests/reminders-ntfy.test.ts`
+  - code: `docs/architecture/reminders.md`
+  - helper: Sonnet
+  - commits: e839e53 63ce43a df86830
+  - branch: reminders-core
+  - tests: 165 passed; live ntfy.sh: cancel, replace, 401 OK
+  - estimate: 1h
+  - time spent: 10m
+  - started: 2026-12-06T16:55:00.115Z
+  - finished: 2026-12-06T17:04:41.674Z
+  - added: 2026-12-06T16:54:19.992Z by AI
+  - updated: 2026-12-06T17:04:42.032Z by AI
+- [x] Delivery service and settings UI ^t4
+  - summary: Timer loop that fires notices that open the Task, desktop notifications where available, ntfy sync and catch-up on start; settings for channels, ntfy server, topic, token, digest, quiet hours, escalation, default rules.
+  - code: `src/reminders/reminder-service.ts`
+  - code: `src/reminders/reminder-settings-tab.ts`
+  - code: `src/settings.ts`
+  - code: `src/main.ts`
+  - code: `src/reminders/ntfy-http.ts`
+  - code: `src/reminders/reminder-text.ts`
+  - code: `src/views/task-details.ts`
+  - helper: Sonnet
+  - commits: 4fd7145 c2a234d
+  - branch: main
+  - tests: 175 passed; live in test vault: notice fired, ntfy queue, cancel on complete
+  - estimate: 1h 30m
+  - time spent: 10m
+  - started: 2026-12-06T17:04:41.674Z
+  - finished: 2026-12-06T17:14:40.833Z
+  - added: 2026-12-06T16:54:19.992Z by AI
+  - updated: 2026-12-06T17:14:41.071Z by AI
+- [x] Add-reminder actions in the views ^t5
+  - summary: A task's menu offers common reminder offsets one click away and a custom one; writes [remind:: …] to the line.
+  - code: `src/views/task-actions.ts`
+  - code: `src/views/render-task.ts`
+  - code: `src/reminders/quick-reminders.ts`
+  - code: `src/views/reminder-menu.ts`
+  - code: `src/views/day-timeline.ts`
+  - code: `src/views/view-context.ts`
+  - code: `src/views/yearplan-view.ts`
+  - code: `styles.css`
+  - code: `tests/reminders-quick.test.ts`
+  - commits: c97643d
+  - branch: reminders
+  - tests: 5 passed
+  - estimate: 45m
+  - time spent: 2m
+  - started: 2026-12-06T16:55:00.116Z
+  - finished: 2026-12-06T16:56:39.259Z
+  - added: 2026-12-06T16:54:19.992Z by AI
+  - updated: 2026-12-06T16:56:39.438Z by AI
+- [/] Verify, merge and phone hand tests ^t6
+  - summary: Review, run tests and lint, live ntfy test, merge, push both remotes, Gitea CI; hand tests for phone delivery.
+  - estimate: 45m
+  - timing since: 2026-12-06T17:14:40.833Z
+  - started: 2026-12-06T17:14:40.834Z
+  - added: 2026-12-06T16:54:19.992Z by AI
+  - updated: 2026-12-06T17:14:40.834Z by AI
+- [ ] Feature toggles for reminders (hard rule s1) ^t7
+  - summary: A shared isEnabled/setEnabled helper over a feature registry; reminders and each channel, lead time, escalation and digest switch off fully: bell, menus, settings sections, commands and background work hidden or stopped.
+  - code: `src/features.ts`
+  - code: `src/settings.ts`
+  - code: `src/reminders/reminder-settings-tab.ts`
+  - code: `src/reminders/reminder-service.ts`
+  - code: `src/views/render-task.ts`
+  - code: `src/views/reminder-menu.ts`
+  - code: `src/views/task-details.ts`
+  - code: `src/main.ts`
+  - code: `tests/features.test.ts`
+  - estimate: 45m
+  - added: 2026-12-06T17:15:42.005Z by AI
+
+## Hand tests
+
+- [ ] In the planner, hover a task row, click the bell and pick "1 day before Due": the line in the note gets [remind:: due-1d@09:00]. On a phone, long-press a task row to get the same menu. ^h1
+  - task: ^t5
+  - added: 2026-12-06T16:56:39.442Z by AI
+- [ ] On your phone, open Yearplan and tap a task (row, month pill, time block): the task details window opens; Mark done ticks it, Add reminder shows the reminder offers, Open note jumps to the line. ^h2
+  - task: ^t5
+  - added: 2026-12-06T17:03:21.351Z by AI
+- [ ] Phone via ntfy: in Yearplan settings turn on ntfy, pick a topic (Random topic), subscribe to it in the ntfy app on your phone, press Send test: the test arrives on the phone. ^h3
+  - task: ^t6
+  - added: 2026-12-06T17:15:01.315Z by AI
+- [ ] Phone while Obsidian is closed: add a task with [remind:: <today, 20 minutes from now>], wait until "Sync reminders with ntfy now" says synced, quit Obsidian on the computer; the reminder still arrives on the phone at that time, and tapping it opens the note. ^h4
+  - task: ^t6
+  - added: 2026-12-06T17:15:01.348Z by AI
+- [x] Move or complete a queued task: change its due date or tick it after it was synced; at the old time nothing arrives on the phone (it was replaced or cancelled). ^h5
+  - task: ^t6
+  - note: In the test vault, ticking a synced task made the next sync cancel its queued ntfy message (ntfy.sh topic showed message_delete for it). Not watched on a real phone.
+  - by: AI
+  - marked: 2026-12-06T17:15:04.893Z
+  - seen: yes
+  - added: 2026-12-06T17:15:01.378Z by AI
+  - updated: 2026-12-06T17:15:04.894Z by AI
+- [ ] Desktop notification: with Desktop notification on, a reminder shows a Windows notification (allow it the first time); clicking it opens the task details window. ^h6
+  - task: ^t6
+  - added: 2026-12-06T17:15:01.408Z by AI
+- [ ] Your own ntfy server: set its URL and access token in settings, Send test arrives; the token field stays hidden. ^h7
+  - task: ^t6
+  - added: 2026-12-06T17:15:01.436Z by AI
+
+## Detour: View fixes: drop Goals rail, Yearplan branding, task details window ^d1
+
+- reason: The Developer asked for these view fixes before the reminders work goes on; they touch the same view files as the reminder menu.
+- status: merged back
