@@ -4,9 +4,9 @@
 
 - [/] [Foundation: skeleton, task format and index](goals/foundation.md) ^foundation
   - outcome: The yearplan plugin builds and loads in Obsidian, reads and writes Tasks-format tasks with yearplan's extra fields, and keeps a live index of every task in the vault, all covered by tests and CI.
-  - claimed by: s-e7a005 (pid 34344) on homepc since 2026-12-06T15:52:20.648Z
+  - waiting on: hand tests
   - added: 2026-12-06T15:52:20.643Z by AI
-  - updated: 2026-12-06T15:52:20.649Z by AI
+  - updated: 2026-12-06T16:08:56.252Z by AI
 - [ ] [Journal: periodic notes and carry-over](goals/journal.md) ^journal
   - outcome: yearplan creates and links daily, weekly, monthly, quarterly and yearly notes from templates, honouring existing Daily/Periodic Notes settings, and shows unfinished earlier tasks in today's view.
   - estimate: 8h

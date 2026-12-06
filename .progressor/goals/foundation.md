@@ -20,7 +20,7 @@
   - finished: 2026-12-06T15:53:41.318Z
   - added: 2026-12-06T15:52:20.640Z by AI
   - updated: 2026-12-06T15:53:41.508Z by AI
-- [/] Plugin skeleton ^t2
+- [x] Plugin skeleton ^t2
   - summary: Obsidian plugin scaffold modelled on AI Scheduler: esbuild, strict TS, eslint obsidianmd rules, vitest.
   - code: `package.json`
   - code: `manifest.json`
@@ -29,33 +29,87 @@
   - code: `src/main.ts`
   - code: `eslint.config.mjs`
   - code: `vitest.config.ts`
+  - code: `src/settings.ts`
+  - code: `tests/settings.test.ts`
+  - commits: d11ef4f
+  - branch: main
+  - tests: 2 passed, build OK
   - estimate: 30m
-  - timing since: 2026-12-06T15:53:41.318Z
+  - time spent: 2m
   - started: 2026-12-06T15:53:41.318Z
+  - finished: 2026-12-06T15:55:47.377Z
   - added: 2026-12-06T15:52:20.640Z by AI
-  - updated: 2026-12-06T15:53:41.319Z by AI
-- [ ] Task model and parser ^t3
+  - updated: 2026-12-06T15:55:47.582Z by AI
+- [x] Task model and parser ^t3
   - summary: Port Tasks' task model and emoji/Dataview serializers (MIT), add yearplan fields: reminders, effort estimate, goal link.
   - code: `src/tasks/`
+  - code: `src/tasks/task.ts`
+  - code: `src/tasks/parse.ts`
+  - code: `src/tasks/serialize.ts`
+  - code: `src/tasks/fields.ts`
+  - code: `src/tasks/dates.ts`
+  - code: `tests/tasks-parse.test.ts`
+  - helper: Sonnet
+  - helper branch: t3-task-core
+  - commits: fc12d43 6d8a0f5 64f8ea1
+  - branch: main
+  - tests: 55 passed
   - estimate: 3h
+  - time spent: 11m
+  - started: 2026-12-06T15:55:47.379Z
+  - finished: 2026-12-06T16:07:05.833Z
   - added: 2026-12-06T15:52:20.640Z by AI
-- [ ] Recurrence ^t4
+  - updated: 2026-12-06T16:07:06.133Z by AI
+- [x] Recurrence ^t4
   - summary: Port Tasks' rrule-based recurrence so completing a recurring task writes the next occurrence.
   - code: `src/tasks/recurrence.ts`
+  - code: `src/tasks/recurrence-rule.ts`
+  - code: `tests/recurrence.test.ts`
+  - helper: Sonnet
+  - helper branch: t3-task-core
+  - commits: fc12d43 6d8a0f5 64f8ea1
+  - branch: main
+  - tests: 55 passed
   - estimate: 1h
+  - time spent: 11m
+  - started: 2026-12-06T15:56:13.749Z
+  - finished: 2026-12-06T16:07:05.834Z
   - added: 2026-12-06T15:52:20.640Z by AI
-- [ ] Vault task index ^t5
-  - summary: Scan the vault on load, update on modify/rename/delete, expose a query API used by views, reminders and AI.
+  - updated: 2026-12-06T16:07:06.396Z by AI
+- [x] Vault task index ^t5
+  - summary: Pure TaskStore with queries plus a TaskIndex adapter on vault/metadataCache events, exposed as plugin.index. The adapter has no unit test; check it in a real vault.
   - code: `src/index/`
+  - code: `src/index/task-store.ts`
+  - code: `src/index/task-index.ts`
+  - code: `src/main.ts`
+  - code: `tests/task-store.test.ts`
+  - helper: Sonnet
+  - helper branch: t3-task-core
+  - commits: 78c46b4
+  - branch: main
   - estimate: 2h
+  - time spent: 11m
+  - started: 2026-12-06T15:56:13.750Z
+  - finished: 2026-12-06T16:07:05.834Z
   - added: 2026-12-06T15:52:20.640Z by AI
-- [ ] CI workflow ^t6
-  - summary: GitHub Actions: install, lint, typecheck, test, build.
+  - updated: 2026-12-06T16:07:06.640Z by AI
+- [x] CI workflow ^t6
+  - summary: GitHub Actions workflow (lint, test, build). Green on GitHub run 47670257787 while public; repo now private, CI continues on local Gitea (root/yearplan, run 455 green).
   - code: `.github/workflows/ci.yml`
+  - branch: main
   - estimate: 20m
+  - finished: 2026-12-06T15:55:47.378Z
   - added: 2026-12-06T15:52:20.640Z by AI
+  - updated: 2026-12-06T16:02:22.306Z by AI
 
 ## Decisions
 
 - PolyForm Noncommercial 1.0: only MIT/BSD/ISC/Apache code may be ported; Task Genius is FSL so only its look is used. ^c1
   - added: 2026-12-06T15:53:41.511Z by AI
+- A recurring task's next occurrence keeps relative reminders and drops fixed ones. ^c2
+  - added: 2026-12-06T16:07:06.645Z by AI
+
+## Hand tests
+
+- [ ] Copy main.js and manifest.json into <vault>/.obsidian/plugins/yearplan/, enable Yearplan, then run app.plugins.plugins.yearplan.index.store.all().length in the developer console (Ctrl+Shift+I): it should match roughly how many checkbox tasks the vault has, and change when you add or tick one. ^h1
+  - added: 2026-12-06T16:08:56.179Z by AI
