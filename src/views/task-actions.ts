@@ -1,0 +1,71 @@
+// Thin Obsidian adapter: what the yearplan view does to Task lines (open, complete, place as a Time block, capture).
+import { MarkdownView, Notice, TFile, type App } from 'obsidian';
+import { m as moment } from '../journal/moment';
+import { completeTask } from '../tasks/recurrence';
+import { serializeTask } from '../tasks/serialize';
+import type { Task } from '../tasks/task';
+import type { Journal } from '../journal/journal';
+import { appendLine, captureLine, replaceTaskLine, timeBlockLine, type CaptureInput } from './line-edit';
+import type { TimeRange } from './time-block';
+
+const CHANGED = 'That task has changed in its note; nothing was done.';
+
+export class TaskActions {
+	constructor(
+		private readonly app: App,
+		private readonly journal: Journal,
+	) {}
+
+	/** Opens the Task's note with the cursor on its line. */
+	async open(task: Task, newLeaf = false): Promise<void> {
+		const file = this.app.vault.getAbstractFileByPath(task.path);
+		if (!(file instanceof TFile)) return;
+		const leaf = this.app.workspace.getLeaf(newLeaf);
+		await leaf.openFile(file, { eState: { line: task.lineNumber } });
+		const view = leaf.view;
+		if (view instanceof MarkdownView) {
+			view.editor.setCursor({ line: task.lineNumber, ch: 0 });
+			view.editor.scrollIntoView({ from: { line: task.lineNumber, ch: 0 }, to: { line: task.lineNumber, ch: 0 } }, true);
+		}
+	}
+
+	/** Completes the Task on its own line (and adds the next occurrence when it recurs). */
+	async complete(task: Task): Promise<void> {
+		await this.rewrite(task, completeTask(task, moment().format('YYYY-MM-DD')));
+	}
+
+	/** Puts the Task on `day` at `range`: writes the time range into its text and ⏳ that day. */
+	async placeTimeBlock(task: Task, day: string, range: TimeRange): Promise<void> {
+		await this.rewrite(task, [timeBlockLine(task, day, range)]);
+	}
+
+	/** Moves the Task to another day (sets ⏳), keeping any time range. */
+	async reschedule(task: Task, day: string): Promise<void> {
+		await this.rewrite(task, [serializeTask({ ...task, scheduledDate: day })]);
+	}
+
+	/** Adds a captured Task to the end of `day`'s Daily note, creating the note when needed. */
+	async capture(input: CaptureInput, day: string): Promise<boolean> {
+		const line = captureLine({ scheduled: day, ...input });
+		if (!line) return false;
+		const file = await this.journal.ensureNote('day', moment(day, 'YYYY-MM-DD'));
+		if (!file) return false;
+		await this.app.vault.process(file, (data) => appendLine(data, line));
+		return true;
+	}
+
+	private async rewrite(task: Task, lines: string[]): Promise<void> {
+		const file = this.app.vault.getAbstractFileByPath(task.path);
+		if (!(file instanceof TFile)) return;
+		let ok = true;
+		await this.app.vault.process(file, (data) => {
+			const next = replaceTaskLine(data, task, lines);
+			if (next === null) {
+				ok = false;
+				return data;
+			}
+			return next;
+		});
+		if (!ok) new Notice(CHANGED);
+	}
+}

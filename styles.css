@@ -20,3 +20,1026 @@
 	font-weight: var(--font-semibold);
 	padding: var(--size-4-1) 0;
 }
+
+/* ---------- yearplan view (see DESIGN.md; Obsidian variables only) ---------- */
+
+.yearplan-view {
+	padding: 0 !important;
+	overflow: hidden;
+	--yearplan-tint: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+	--yearplan-info: var(--color-blue);
+	--yearplan-goal: var(--color-purple);
+}
+
+.yearplan-view:focus {
+	outline: none;
+}
+
+.yearplan-shell {
+	display: flex;
+	height: 100%;
+	min-height: 0;
+	position: relative;
+}
+
+/* Rail */
+.yearplan-rail {
+	width: 240px;
+	flex: 0 0 240px;
+	background: var(--background-secondary);
+	border-right: 1px solid var(--background-modifier-border);
+	overflow-y: auto;
+	padding: var(--size-4-3) var(--size-4-2);
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+}
+
+.yearplan-shell.is-rail-collapsed .yearplan-rail {
+	display: none;
+}
+
+.yearplan-new-task {
+	width: 100%;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.yearplan-new-task-icon,
+.yearplan-chip-icon,
+.yearplan-nav-icon,
+.yearplan-tree-icon,
+.yearplan-caret,
+.yearplan-section-icon,
+.yearplan-deadline-icon,
+.yearplan-milestone-icon {
+	display: inline-flex;
+	align-items: center;
+}
+
+.yearplan-new-task-icon svg,
+.yearplan-nav-icon svg,
+.yearplan-tree-icon svg,
+.yearplan-caret svg,
+.yearplan-section-icon svg,
+.yearplan-deadline-icon svg,
+.yearplan-milestone-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.yearplan-section-label {
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--text-muted);
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.yearplan-rail-section-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: var(--size-4-1) var(--size-4-2);
+	cursor: pointer;
+	border-radius: var(--radius-s);
+}
+
+.yearplan-rail-section-head:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-rail-section-head .yearplan-caret {
+	color: var(--text-faint);
+}
+
+.yearplan-nav-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-m);
+	cursor: pointer;
+	color: var(--text-normal);
+	min-height: 30px;
+}
+
+.yearplan-nav-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-nav-row.is-active {
+	background: var(--yearplan-tint);
+	font-weight: var(--font-semibold);
+}
+
+.yearplan-nav-icon {
+	color: var(--text-muted);
+}
+
+.yearplan-nav-label {
+	flex: 1;
+}
+
+.yearplan-count {
+	margin-left: auto;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.yearplan-muted {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+/* Goal tree */
+.yearplan-tree-node {
+	margin-bottom: var(--size-4-1);
+}
+
+.yearplan-tree-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	padding: 3px var(--size-4-1);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-tree-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-tree-row.is-done .yearplan-tree-text {
+	color: var(--text-faint);
+	text-decoration: line-through;
+}
+
+.yearplan-tree-text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.yearplan-tree-node.is-goal > .yearplan-tree-row .yearplan-tree-text {
+	font-weight: var(--font-semibold);
+}
+
+.yearplan-tree-icon {
+	color: var(--yearplan-goal);
+}
+
+.yearplan-caret {
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	justify-content: center;
+	flex: 0 0 18px;
+}
+
+.yearplan-caret.is-empty {
+	visibility: hidden;
+}
+
+.yearplan-tree-node > .yearplan-progress {
+	margin: 2px var(--size-4-1) 0 calc(18px + var(--size-4-2));
+}
+
+.yearplan-tree-children {
+	margin-left: 20px;
+	margin-top: var(--size-4-1);
+}
+
+.yearplan-tree-row .task-list-item-checkbox {
+	margin: 0 2px 0 0;
+}
+
+.yearplan-tree-subhead {
+	margin: var(--size-4-2) var(--size-4-1) var(--size-4-1);
+}
+
+.yearplan-tree-empty {
+	padding: var(--size-4-1) var(--size-4-2);
+}
+
+/* Progress */
+.yearplan-progress {
+	height: 4px;
+	border-radius: var(--radius-s);
+	background: var(--background-modifier-border);
+	overflow: hidden;
+}
+
+.yearplan-progress-fill {
+	height: 100%;
+	width: var(--yearplan-progress, 0%);
+	background: var(--interactive-accent);
+	border-radius: var(--radius-s);
+}
+
+.yearplan-progress-fill.is-complete {
+	background: var(--color-green);
+}
+
+/* Main and top bar */
+.yearplan-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--background-primary);
+}
+
+.yearplan-topbar {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	min-height: 44px;
+	padding: var(--size-4-1) var(--size-4-3);
+	border-bottom: 1px solid var(--background-modifier-border);
+	flex-wrap: wrap;
+}
+
+.yearplan-nav {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.yearplan-period-title {
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-bold);
+	letter-spacing: -0.01em;
+	margin-left: var(--size-4-2);
+	white-space: nowrap;
+}
+
+.yearplan-spacer {
+	flex: 1;
+}
+
+.yearplan-segmented {
+	display: inline-flex;
+	padding: 2px;
+	gap: 2px;
+	background: var(--background-primary-alt);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+}
+
+.yearplan-segmented .yearplan-segment {
+	background: transparent;
+	box-shadow: none;
+	border: 1px solid transparent;
+	color: var(--text-muted);
+	padding: 2px var(--size-4-3);
+	height: auto;
+	min-height: 26px;
+	font-size: var(--font-ui-small);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.yearplan-segmented .yearplan-segment:hover {
+	color: var(--text-normal);
+}
+
+.yearplan-segmented .yearplan-segment.is-active {
+	background: var(--background-primary);
+	border-color: var(--background-modifier-border);
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.theme-dark .yearplan-segmented .yearplan-segment.is-active {
+	background: var(--background-modifier-active-hover);
+}
+
+.yearplan-body {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: var(--size-4-4);
+}
+
+.yearplan-body.yearplan-mode-day,
+.yearplan-body.yearplan-mode-week {
+	padding: 0;
+	overflow: hidden;
+	display: flex;
+}
+
+/* Chips and task rows */
+.yearplan-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	margin-top: var(--size-4-1);
+}
+
+.yearplan-chip {
+	--yearplan-chip: var(--text-muted);
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px var(--size-4-2);
+	border-radius: 999px;
+	font-size: var(--font-ui-smaller);
+	color: var(--yearplan-chip);
+	background: color-mix(in srgb, var(--yearplan-chip) 14%, transparent);
+	white-space: nowrap;
+}
+
+.yearplan-chip-icon svg {
+	width: 12px;
+	height: 12px;
+}
+
+.yearplan-chip-overdue {
+	--yearplan-chip: var(--color-red);
+	font-weight: var(--font-semibold);
+}
+
+.yearplan-chip-due-soon {
+	--yearplan-chip: var(--color-orange);
+}
+
+.yearplan-chip-due,
+.yearplan-chip-start,
+.yearplan-chip-estimate {
+	background: var(--background-primary-alt);
+}
+
+.yearplan-chip-scheduled,
+.yearplan-chip-time {
+	--yearplan-chip: var(--yearplan-info);
+}
+
+.yearplan-chip-goal {
+	--yearplan-chip: var(--yearplan-goal);
+}
+
+.yearplan-task-row {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+	cursor: pointer;
+}
+
+.yearplan-task-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-task-row .task-list-item-checkbox {
+	margin: 3px 0 0;
+	flex: 0 0 auto;
+}
+
+.yearplan-task-body {
+	flex: 1;
+	min-width: 0;
+}
+
+.yearplan-task-line {
+	display: flex;
+	gap: var(--size-4-2);
+}
+
+.yearplan-task-text {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.yearplan-task-row.is-done .yearplan-task-text {
+	color: var(--text-faint);
+	text-decoration: line-through;
+}
+
+.yearplan-priority {
+	font-weight: var(--font-bold);
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-priority-highest,
+.yearplan-priority-high {
+	color: var(--color-red);
+}
+
+.yearplan-priority-medium {
+	color: var(--color-yellow);
+}
+
+.yearplan-priority-low,
+.yearplan-priority-lowest {
+	color: var(--yearplan-info);
+}
+
+.yearplan-task-row.is-dragging,
+.yearplan-pill.is-dragging {
+	opacity: 0.6;
+}
+
+.yearplan-view .is-drop-target {
+	outline: 2px dashed var(--interactive-accent);
+	outline-offset: -2px;
+}
+
+.yearplan-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-8) var(--size-4-4);
+	color: var(--text-muted);
+	text-align: center;
+}
+
+.yearplan-empty-icon svg {
+	width: 32px;
+	height: 32px;
+	color: var(--text-faint);
+}
+
+.yearplan-text-button {
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-accent);
+	cursor: pointer;
+}
+
+/* Year */
+.yearplan-year-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--size-4-4);
+}
+
+.yearplan-month-card {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	padding: var(--size-4-3);
+}
+
+.yearplan-month-card-title {
+	display: flex;
+	align-items: baseline;
+	font-weight: var(--font-semibold);
+	margin-bottom: var(--size-4-2);
+	cursor: pointer;
+}
+
+.yearplan-month-card-title:hover {
+	color: var(--text-accent);
+}
+
+.yearplan-mini {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 2px;
+}
+
+.yearplan-mini-head {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	text-align: center;
+}
+
+.yearplan-mini-day {
+	position: relative;
+	aspect-ratio: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: var(--font-ui-smaller);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+	font-variant-numeric: tabular-nums;
+}
+
+.yearplan-mini-day.is-outside {
+	cursor: default;
+}
+
+.yearplan-mini-day:not(.is-outside):hover {
+	outline: 1px solid var(--background-modifier-border-focus);
+}
+
+.yearplan-density-1 {
+	background: color-mix(in srgb, var(--interactive-accent) 15%, transparent);
+}
+
+.yearplan-density-2 {
+	background: color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+}
+
+.yearplan-density-3 {
+	background: color-mix(in srgb, var(--interactive-accent) 60%, transparent);
+	color: var(--text-on-accent);
+}
+
+.yearplan-density-4 {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.yearplan-mini-day.is-today {
+	box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
+	font-weight: var(--font-bold);
+}
+
+.yearplan-mini-day.has-deadline::after,
+.yearplan-deadline-dot {
+	content: '';
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--yearplan-goal);
+}
+
+.yearplan-mini-day.has-deadline::after {
+	position: absolute;
+	bottom: 1px;
+	left: calc(50% - 2.5px);
+}
+
+.yearplan-deadlines {
+	margin-top: var(--size-4-6);
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.yearplan-deadline-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.yearplan-deadline {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	cursor: pointer;
+}
+
+.yearplan-deadline:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-deadline-icon {
+	color: var(--yearplan-goal);
+}
+
+/* Quarter */
+.yearplan-quarter {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--size-4-4);
+}
+
+.yearplan-quarter-col {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+	min-width: 0;
+}
+
+.yearplan-quarter-col > .yearplan-section-label {
+	margin-top: var(--size-4-3);
+}
+
+.yearplan-quarter-title {
+	font-size: var(--font-ui-medium);
+	font-weight: var(--font-bold);
+	padding-bottom: var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+	cursor: pointer;
+}
+
+.yearplan-milestones {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2) 0;
+}
+
+.yearplan-milestone {
+	padding: var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	cursor: pointer;
+}
+
+.yearplan-milestone-line {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-1);
+}
+
+.yearplan-milestone-icon {
+	color: var(--yearplan-goal);
+}
+
+.yearplan-milestone-text {
+	flex: 1;
+	min-width: 0;
+	font-weight: var(--font-semibold);
+}
+
+/* Month */
+.yearplan-month {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-template-rows: auto repeat(var(--yearplan-weeks, 6), minmax(96px, 1fr));
+	border-top: 1px solid var(--background-modifier-border);
+	border-left: 1px solid var(--background-modifier-border);
+	min-height: 100%;
+}
+
+.yearplan-month-head {
+	padding: var(--size-4-1) var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	text-align: center;
+	border-right: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-primary-alt);
+}
+
+.yearplan-month-cell {
+	padding: var(--size-4-1);
+	border-right: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--background-modifier-border);
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.yearplan-month-cell.is-weekend {
+	background: var(--background-primary-alt);
+}
+
+.yearplan-month-cell.is-outside {
+	background: var(--background-secondary);
+}
+
+.yearplan-month-cell.is-outside .yearplan-month-num-text {
+	color: var(--text-faint);
+}
+
+.yearplan-month-cell.is-today {
+	box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
+}
+
+.yearplan-month-num {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--size-4-1);
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+}
+
+.yearplan-month-num-text {
+	min-width: 22px;
+	height: 22px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	font-variant-numeric: tabular-nums;
+}
+
+.yearplan-month-cell.is-today .yearplan-month-num-text {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-weight: var(--font-bold);
+}
+
+.yearplan-pill {
+	--yearplan-pill: var(--yearplan-info);
+	font-size: var(--font-ui-smaller);
+	padding: 1px 6px;
+	border-radius: var(--radius-s);
+	border-left: 3px solid var(--yearplan-pill);
+	background: color-mix(in srgb, var(--yearplan-pill) 18%, transparent);
+	color: var(--text-normal);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+
+.yearplan-pill-highest,
+.yearplan-pill-high,
+.yearplan-pill.is-overdue {
+	--yearplan-pill: var(--color-red);
+}
+
+.yearplan-pill-medium {
+	--yearplan-pill: var(--color-orange);
+}
+
+.yearplan-pill.is-done {
+	color: var(--text-faint);
+	text-decoration: line-through;
+	--yearplan-pill: var(--text-faint);
+}
+
+.yearplan-more {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	cursor: pointer;
+	padding-left: var(--size-4-1);
+}
+
+/* Timeline (Day and Week) */
+.yearplan-timeline-wrap {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+}
+
+.yearplan-timeline-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.yearplan-timeline-head,
+.yearplan-timeline-allday {
+	display: grid;
+	grid-template-columns: 56px repeat(var(--yearplan-days), minmax(0, 1fr));
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.yearplan-timeline-dayhead {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: var(--size-4-1);
+	cursor: pointer;
+	border-left: 1px solid var(--background-modifier-border);
+}
+
+.yearplan-timeline-dayname {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.yearplan-timeline-daynum {
+	font-weight: var(--font-semibold);
+	min-width: 26px;
+	height: 26px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+}
+
+.yearplan-timeline-dayhead.is-today .yearplan-timeline-daynum {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.yearplan-timeline-allday .yearplan-timeline-gutter {
+	font-size: var(--font-ui-smaller);
+	padding: var(--size-4-1);
+	text-align: right;
+}
+
+.yearplan-timeline-allday-cell {
+	border-left: 1px solid var(--background-modifier-border);
+	padding: 2px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-height: 28px;
+	max-height: 96px;
+	overflow-y: auto;
+}
+
+.yearplan-timeline-scroll {
+	flex: 1;
+	overflow-y: auto;
+	min-height: 0;
+}
+
+.yearplan-timeline-body {
+	position: relative;
+	display: grid;
+	grid-template-columns: 56px repeat(var(--yearplan-days), minmax(0, 1fr));
+	height: var(--yearplan-timeline-height);
+	background-image: repeating-linear-gradient(
+		to bottom,
+		var(--background-modifier-border) 0,
+		var(--background-modifier-border) 1px,
+		transparent 1px,
+		transparent var(--yearplan-hour)
+	);
+}
+
+.yearplan-timeline-hours {
+	position: relative;
+	background: var(--background-primary);
+}
+
+.yearplan-timeline-hour {
+	position: absolute;
+	right: var(--size-4-2);
+	transform: translateY(-50%);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.yearplan-timeline-col {
+	position: relative;
+	border-left: 1px solid var(--background-modifier-border);
+	cursor: cell;
+}
+
+.yearplan-timeline-col.is-today {
+	background: color-mix(in srgb, var(--interactive-accent) 4%, transparent);
+}
+
+.yearplan-now-line {
+	position: absolute;
+	left: 56px;
+	right: 0;
+	height: 0;
+	border-top: 2px solid var(--color-red);
+	pointer-events: none;
+	z-index: 3;
+}
+
+.yearplan-now-line::before {
+	content: '';
+	position: absolute;
+	left: -5px;
+	top: -6px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--color-red);
+}
+
+.yearplan-block {
+	position: absolute;
+	padding: 1px 2px;
+	box-sizing: border-box;
+	touch-action: none;
+	cursor: grab;
+	z-index: 1;
+}
+
+.yearplan-block-inner {
+	height: 100%;
+	overflow: hidden;
+	border-radius: var(--radius-m);
+	border-left: 3px solid var(--yearplan-info);
+	background: color-mix(in srgb, var(--yearplan-info) 18%, var(--background-primary));
+	padding: 2px var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+}
+
+.yearplan-block.is-done .yearplan-block-inner {
+	border-left-color: var(--text-faint);
+	color: var(--text-faint);
+	text-decoration: line-through;
+}
+
+.yearplan-block.is-dragging {
+	cursor: grabbing;
+	z-index: 4;
+}
+
+.yearplan-block.is-dragging .yearplan-block-inner {
+	box-shadow: var(--shadow-s);
+	outline: 1px dashed var(--interactive-accent);
+}
+
+.yearplan-block-title {
+	font-weight: var(--font-semibold);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.yearplan-block-time {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.yearplan-block-handle {
+	position: absolute;
+	left: 25%;
+	right: 25%;
+	bottom: 0;
+	height: 6px;
+	cursor: ns-resize;
+	border-radius: var(--radius-s);
+}
+
+.yearplan-block:hover .yearplan-block-handle {
+	background: var(--yearplan-info);
+	opacity: 0.6;
+}
+
+.yearplan-unscheduled {
+	width: 300px;
+	flex: 0 0 300px;
+	border-left: 1px solid var(--background-modifier-border);
+	overflow-y: auto;
+	padding: var(--size-4-3);
+}
+
+.yearplan-hint {
+	margin: var(--size-4-1) 0 var(--size-4-2);
+}
+
+/* Quick capture */
+.yearplan-capture-input {
+	width: 100%;
+	font-size: var(--font-ui-medium);
+}
+
+.yearplan-capture-preview {
+	margin: var(--size-4-2) 0;
+	padding: var(--size-4-2);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	background: var(--background-primary-alt);
+	border-radius: var(--radius-s);
+	overflow-wrap: anywhere;
+}
+
+.yearplan-capture-fields .setting-item {
+	padding: var(--size-4-1) 0;
+	border-top: none;
+}
+
+/* Narrow panes and phones */
+@media (max-width: 900px) {
+	.yearplan-year-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.yearplan-quarter {
+		grid-template-columns: 1fr;
+	}
+
+	.yearplan-unscheduled {
+		width: 240px;
+		flex-basis: 240px;
+	}
+}
+
+.is-phone .yearplan-year-grid {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.is-phone .yearplan-rail {
+	position: absolute;
+	z-index: 5;
+	height: 100%;
+	box-shadow: var(--shadow-s);
+}
+
+.is-phone .yearplan-timeline-wrap.is-day {
+	flex-direction: column;
+}
+
+.is-phone .yearplan-unscheduled {
+	width: auto;
+	flex: 0 0 auto;
+	max-height: 40%;
+	border-left: none;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.is-phone .yearplan-segmented .yearplan-segment {
+	padding: 2px var(--size-4-2);
+}

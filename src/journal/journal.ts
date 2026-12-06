@@ -13,6 +13,8 @@ import type { TaskIndex } from '../index/task-index';
 export interface OpenOptions {
 	/** Create the note when it does not exist (default true). */
 	create?: boolean;
+	/** Open in a new tab instead of the active one (default false). */
+	newLeaf?: boolean;
 }
 
 interface JournalHost extends Plugin {
@@ -78,20 +80,24 @@ export class Journal {
 
 	/** Opens the Periodic note, creating it from its template first if needed. */
 	async openPeriodicNote(period: Period, date: Moment = moment(), opts: OpenOptions = {}): Promise<TFile | null> {
+		const file = await this.ensureNote(period, date, opts.create !== false);
+		if (!file) return null;
+		await this.app.workspace.getLeaf(opts.newLeaf ?? false).openFile(file);
+		return file;
+	}
+
+	/** The Periodic note for `date`, created from its template when missing (unless `create` is false); not opened. */
+	async ensureNote(period: Period, date: Moment = moment(), create = true): Promise<TFile | null> {
 		const cfg = this.configs()[period];
 		if (!cfg.enabled) {
 			new Notice(`The ${PERIOD_NAMES[period]} note is turned off in the settings.`);
 			return null;
 		}
 		const path = notePath(date, cfg);
-		let file = this.app.vault.getAbstractFileByPath(path);
-		if (!(file instanceof TFile)) {
-			if (opts.create === false) return null;
-			file = await this.createNote(period, date, path);
-		}
-		if (!(file instanceof TFile)) return null;
-		await this.app.workspace.getLeaf(false).openFile(file);
-		return file;
+		const existing = this.app.vault.getAbstractFileByPath(path);
+		if (existing instanceof TFile) return existing;
+		if (!create) return null;
+		return this.createNote(period, date, path);
 	}
 
 	private async createNote(period: Period, date: Moment, path: string): Promise<TFile> {

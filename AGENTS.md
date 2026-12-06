@@ -19,3 +19,4 @@ Obsidian plugin: a year-first planner (goals → milestones → tasks), journal 
 
 - `docs/architecture/overview.md`: modules and how they fit; read before adding a module.
 - `docs/adr/`: decisions; `GLOSSARY.md`: domain language.
+- `DESIGN.md`: look and feel; colours are Obsidian CSS variables.
