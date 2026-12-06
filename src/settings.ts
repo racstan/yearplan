@@ -3,16 +3,20 @@ import { inheritedFor } from './journal/config';
 import { defaultJournalSettings, normalizeJournalSettings, type CarryOverMode, type JournalSettings } from './journal/journal-settings';
 import { DEFAULT_FORMATS, PERIODS, PERIOD_NAMES, type Period } from './journal/period';
 import type YearplanPlugin from './main';
+import { defaultViewState, normalizeViewState, type ViewState } from './views/view-state';
 
 export interface YearplanSettings {
 	/** The Year the planner centres on; 0 means the current calendar year. */
 	focusYear: number;
 	journal: JournalSettings;
+	/** The yearplan view's remembered state. */
+	view: ViewState;
 }
 
 export const DEFAULT_SETTINGS: YearplanSettings = {
 	focusYear: 0,
 	journal: defaultJournalSettings(),
+	view: defaultViewState(),
 };
 
 /** Saved data merged over the defaults (nested journal settings are filled in too). */
@@ -21,6 +25,7 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		...DEFAULT_SETTINGS,
 		...saved,
 		journal: normalizeJournalSettings(saved?.journal),
+		view: normalizeViewState(saved?.view),
 	};
 }
 

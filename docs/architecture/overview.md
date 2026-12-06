@@ -9,7 +9,7 @@ src/
   index/             TaskIndex: scans the vault, keeps tasks per file, updates on vault events,
                      answers queries (by date range, status, goal, file). Thin Obsidian adapter + pure core.
   journal/           Periodic notes: daily…yearly, templates, carry-over. See journal.md.
-  views/             (Goal "views") Year / Quarter / Month / Week / Day timeline, goal tree.
+  views/             The yearplan view: Year / Quarter / Month / Week / Day timeline, goal tree. See views.md.
   reminders/         (Goal "reminders") Reminder scheduling, ntfy client, delivery channels.
   ai/                (Goal "ai") Backend adapters (from AI Scheduler), change sets, approval.
 tests/               vitest unit tests for the pure modules.

@@ -1,0 +1,12 @@
+# Views (the yearplan view)
+
+`src/views/`. One `ItemView` (`yearplan-view`), opened by the ribbon icon or the "Open planner" command. Pure modules have no `obsidian` import (moment injected) and tests in `tests/views-*.test.ts`; the rest is a thin DOM layer. Look and feel: `DESIGN.md` (Obsidian CSS variables only, classes prefixed `.yearplan-` in `styles.css`).
+
+- `calendar.ts`: modes (`year | quarter | month | week | day`), period ranges, titles, stepping, month grids and week days (locale first day), `taskDay` (Scheduled date, else Due date), `tasksByDay`, Year density buckets and `yearModel`, `quarterModel`.
+- `goal-tree.ts`: `buildGoalTree(tasks, year, periodOf)`. Goals are Tasks in the Year's Yearly note; Milestones are Tasks in its Quarterly and Monthly notes, tied to a Goal by `[goal:: ]`; other Tasks tie to a Milestone or Goal the same way (`normalizeGoal`). Progress counts leaves: a Milestone's Tasks, or the Milestone itself when it has none. A Goal's deadline is its Due date. `periodOf` comes from `plugin.journal.detect`.
+- `time-block.ts` (ported from Day Planner, MIT): Time blocks are `HH:mm - HH:mm` (or a start plus the Effort estimate, default 30 min) at the start of the description, on the Task's `taskDay`. Parse/format, minutes↔pixels, 15-minute snapping, move/resize, overlap placing.
+- `line-edit.ts`: guarded line replacement (the line must still equal `originalMarkdown`; CRLF kept), append, the Time block line (range + ⏳ day), the quick-capture line.
+- `view-state.ts`: remembered state in `settings.view` (mode, date, rail collapsed, folded sections and goal nodes).
+- `task-actions.ts`: open a Task at its line, complete (via `completeTask`), place as a Time block, reschedule, capture into the day's Daily note (`journal.ensureNote`, never opens it over the view).
+- `yearplan-view.ts`: the shell. Collapsible rail (New task, Periods with open counts, Goals tree), top bar (rail toggle, Prev/Today/Next, title, mode switcher, open the period's Periodic note in a new tab), keys ←/→ T N 1–5, re-render on `index.onChange` (debounced).
+- Renderers: `render-year.ts` (month cards with density and Goal deadline dots), `render-quarter.ts` (Milestones with progress, Tasks by week), `render-month.ts` (grid, pills, drop to reschedule), `day-timeline.ts` (Day and Week; pointer drag to move, bottom handle to resize, drop a Task on a column, tap a free slot for a menu), `goal-tree-view.ts`, `render-task.ts` (rows, chips, pills, drag data), `quick-capture.ts` (modal with live preview).

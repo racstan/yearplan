@@ -23,3 +23,13 @@ describe('mergeSettings', () => {
 		expect(s.journal.periods.week.format).toBe('');
 	});
 });
+
+describe('view state', () => {
+	it('defaults and keeps only valid saved values', async () => {
+		const { mergeSettings } = await import('../src/settings');
+		expect(mergeSettings(null).view).toEqual({ mode: 'month', date: '', railCollapsed: false, folded: {} });
+		const s = mergeSettings({ view: { mode: 'year', date: '2026-03-04', railCollapsed: true, folded: { goals: true, bad: 'x' } } as never });
+		expect(s.view).toEqual({ mode: 'year', date: '2026-03-04', railCollapsed: true, folded: { goals: true } });
+		expect(mergeSettings({ view: { mode: 'decade', date: 'soon' } as never }).view.mode).toBe('month');
+	});
+});
