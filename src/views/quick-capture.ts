@@ -1,4 +1,4 @@
-// Quick capture: a small modal that adds a Task to a day's Daily note, with Scheduled, Due, Goal and Effort estimate,
+// Quick capture: a small modal that adds a Task to a day's Daily note, with Scheduled, Due and Effort estimate,
 // and a live preview of the Markdown line. Enter adds and keeps the box open for the next Task; Esc closes.
 import { Modal, Notice, Setting, type App } from 'obsidian';
 import { captureLine, type CaptureInput } from './line-edit';
@@ -12,7 +12,6 @@ export class QuickCaptureModal extends Modal {
 		private readonly actions: TaskActions,
 		private day: string,
 		text = '',
-		private readonly goals: string[] = [],
 	) {
 		super(app);
 		this.input = { text, due: null, goal: null, estimate: null };
@@ -45,16 +44,6 @@ export class QuickCaptureModal extends Modal {
 			t.inputEl.type = 'date';
 			t.onChange((v) => {
 				this.input.due = v || null;
-				update();
-			});
-		});
-		new Setting(fields).setName('Goal').addText((t) => {
-			const listId = 'yearplan-capture-goals';
-			const list = fields.createEl('datalist', { attr: { id: listId } });
-			for (const g of this.goals) list.createEl('option', { attr: { value: g } });
-			t.inputEl.setAttr('list', listId);
-			t.setPlaceholder('Goal or milestone').onChange((v) => {
-				this.input.goal = v || null;
 				update();
 			});
 		});

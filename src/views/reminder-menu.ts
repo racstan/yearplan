@@ -38,7 +38,7 @@ export function showReminderMenu(task: Task, ctx: ViewContext, at: MouseEvent): 
 		}
 	}
 	menu.addSeparator();
-	menu.addItem((item) => item.setTitle('Open task').setIcon('file-text').onClick(() => void ctx.actions.open(task)));
+	menu.addItem((item) => item.setTitle('Open note').setIcon('file-text').onClick(() => void ctx.actions.open(task)));
 	menu.showAtMouseEvent(at);
 }
 

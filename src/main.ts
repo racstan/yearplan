@@ -17,8 +17,8 @@ export default class YearplanPlugin extends Plugin {
 		this.journal.start();
 		registerCarryOverBlock(this);
 		this.registerView(VIEW_TYPE_YEARPLAN, (leaf) => new YearplanView(leaf, this));
-		this.addRibbonIcon('calendar-range', 'Open planner', () => void this.activateView());
-		this.addCommand({ id: 'open-view', name: 'Open planner', callback: () => void this.activateView() });
+		this.addRibbonIcon('calendar-range', 'Open Yearplan', () => void this.activateView());
+		this.addCommand({ id: 'open-view', name: 'Open Yearplan', callback: () => void this.activateView() });
 		this.addCommand({
 			id: 'quick-capture',
 			name: 'Quick capture task',

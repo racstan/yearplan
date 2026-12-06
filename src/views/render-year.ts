@@ -1,14 +1,11 @@
-// Year mode: 12 month cards with a Task-density heat map and Goal deadlines, then a strip of Goal deadlines.
-import { setIcon } from 'obsidian';
+// Year mode: 12 month cards with a Task-density heat map.
 import { densityLevel, weekdayNames, yearModel } from './calendar';
-import { goalDeadlines } from './goal-tree';
 import { shortDate } from './render-task';
 import type { ViewContext } from './view-context';
 
 export function renderYear(el: HTMLElement, ctx: ViewContext): void {
 	const year = Number(ctx.date.slice(0, 4));
-	const deadlines = goalDeadlines(ctx.tree);
-	const months = yearModel(ctx.m, year, ctx.tasks, deadlines);
+	const months = yearModel(ctx.m, year, ctx.tasks);
 	const names = weekdayNames(ctx.m).map((n) => n.slice(0, 1));
 	const grid = el.createDiv({ cls: 'yearplan-year-grid' });
 	for (const month of months) {
@@ -31,28 +28,9 @@ export function renderYear(el: HTMLElement, ctx: ViewContext): void {
 			cell.addClass(`yearplan-density-${densityLevel(count)}`);
 			cell.setText(String(day.day));
 			cell.toggleClass('is-today', day.date === ctx.today);
-			const deadline = month.deadlines.has(day.date);
-			if (deadline) cell.addClass('has-deadline');
-			const label = [`${count} task${count === 1 ? '' : 's'}`];
-			if (deadline) label.push('Goal due');
-			cell.setAttr('aria-label', `${shortDate(ctx, day.date)}: ${label.join(', ')}`);
+			cell.setAttr('aria-label', `${shortDate(ctx, day.date)}: ${count} task${count === 1 ? '' : 's'}`);
 			cell.addEventListener('click', () => ctx.goTo('day', day.date));
 		}
 	}
 
-	const goals = ctx.tree.goals.filter((g) => g.task.dueDate);
-	const strip = el.createDiv({ cls: 'yearplan-deadlines' });
-	strip.createDiv({ cls: 'yearplan-section-label', text: 'Goal deadlines' });
-	if (goals.length === 0) {
-		strip.createDiv({ cls: 'yearplan-muted', text: "No Goal has a due date yet. Add 📅 to a Goal in the Yearly note." });
-		return;
-	}
-	const list = strip.createDiv({ cls: 'yearplan-deadline-list' });
-	for (const g of goals.sort((a, b) => (a.task.dueDate ?? '').localeCompare(b.task.dueDate ?? ''))) {
-		const item = list.createDiv({ cls: 'yearplan-deadline' });
-		setIcon(item.createSpan({ cls: 'yearplan-deadline-icon' }), 'target');
-		item.createSpan({ text: g.task.description });
-		item.createSpan({ cls: 'yearplan-chip yearplan-chip-goal', text: shortDate(ctx, g.task.dueDate as string) });
-		item.addEventListener('click', () => void ctx.actions.open(g.task));
-	}
 }

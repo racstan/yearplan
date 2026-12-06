@@ -1,4 +1,4 @@
-// Thin Obsidian adapter: the yearplan view (one ItemView) with a collapsible rail (quick capture, Periods, Goals)
+// Thin Obsidian adapter: the yearplan view (one ItemView) with a collapsible rail (quick capture, Periods)
 // and Year, Quarter, Month, Week and Day modes. Reads Tasks from `plugin.index`; edits go back to the Markdown.
 import { ItemView, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { m as moment } from '../journal/moment';
@@ -7,8 +7,6 @@ import { PERIOD_NAMES } from '../journal/period';
 import type { TaskIndex } from '../index/task-index';
 import { isOpen } from '../tasks/task';
 import { ISO, MODE_NAMES, periodRange, periodTitle, stepPeriod, tasksByDay, VIEW_MODES, weekDays, type ViewMode } from './calendar';
-import { buildGoalTree, type PeriodOf } from './goal-tree';
-import { renderGoalTree } from './goal-tree-view';
 import { QuickCaptureModal } from './quick-capture';
 import { renderMonth } from './render-month';
 import { renderQuarter } from './render-quarter';
@@ -92,8 +90,7 @@ export class YearplanView extends ItemView {
 	/** Opens quick capture for `date` (default: the date shown, or today in Year and Quarter modes). */
 	capture(date?: string, text = ''): void {
 		const day = date ?? (this.state.mode === 'day' || this.state.mode === 'week' ? this.date : moment().format(ISO));
-		const goals = this.goalNames();
-		new QuickCaptureModal(this.app, this.actions, day, text, goals).open();
+		new QuickCaptureModal(this.app, this.actions, day, text).open();
 	}
 
 	private scheduleRender(): void {
@@ -123,23 +120,6 @@ export class YearplanView extends ItemView {
 		this.goTo(this.state.mode, next);
 	}
 
-	private periodOf(): PeriodOf {
-		const cache = new Map<string, ReturnType<PeriodOf>>();
-		return (path) => {
-			if (!cache.has(path)) {
-				const hit = this.host.journal.detect(path);
-				cache.set(path, hit ? { period: hit.period, year: hit.date.year() } : null);
-			}
-			return cache.get(path) ?? null;
-		};
-	}
-
-	private goalNames(): string[] {
-		const tasks = this.host.index.store.all();
-		const tree = buildGoalTree(tasks, Number(this.date.slice(0, 4)), this.periodOf());
-		return [...tree.goals.map((g) => g.task.description), ...tree.goals.flatMap((g) => g.milestones.map((m) => m.task.description)), ...tree.looseMilestones.map((m) => m.task.description)];
-	}
-
 	private context(): ViewContext {
 		const tasks = this.host.index.store.all();
 		return {
@@ -147,7 +127,6 @@ export class YearplanView extends ItemView {
 			today: moment().format(ISO),
 			date: this.date,
 			tasks,
-			tree: buildGoalTree(tasks, Number(this.date.slice(0, 4)), this.periodOf()),
 			actions: this.actions,
 			app: this.app,
 			reminderTime: this.host.reminderTime?.() ?? '09:00',
@@ -224,6 +203,9 @@ export class YearplanView extends ItemView {
 	}
 
 	private renderRail(rail: HTMLElement, ctx: ViewContext): void {
+		const brand = rail.createDiv({ cls: 'yearplan-brand' });
+		setIcon(brand.createSpan({ cls: 'yearplan-brand-icon' }), 'calendar-range');
+		brand.createSpan({ cls: 'yearplan-brand-name', text: 'Yearplan' });
 		const add = rail.createEl('button', { cls: 'mod-cta yearplan-new-task' });
 		add.createSpan({ text: 'New task' });
 		setIcon(add.createSpan({ cls: 'yearplan-new-task-icon' }), 'plus');
@@ -242,7 +224,6 @@ export class YearplanView extends ItemView {
 				row.addEventListener('click', () => this.goTo(mode, this.date));
 			}
 		});
-		this.section(rail, 'section:goals', `Goals ${this.date.slice(0, 4)}`, (el) => renderGoalTree(el, ctx, () => this.render()));
 	}
 
 	private renderTopBar(bar: HTMLElement): void {

@@ -1,23 +1,15 @@
 # yearplan
 
-A planner inside Obsidian centred on the current year: long-term goals broken down into the day-to-day tasks and journal notes that move them forward, with an AI that can plan and change them.
+A planner inside Obsidian centred on the current year: the year seen by quarter, month, week and day, with the tasks and journal notes in each, and an AI that can plan and change them.
 
 ## Planning
 
 **Year**:
-The calendar year the planner centres on (the current year unless the user picks another). Everything else is placed in or against it.
+The calendar year the planner centres on (the current year unless the user picks another). Quarters, months, weeks and days are shown inside it.
 _Avoid_: Plan year, annual plan
 
-**Goal**:
-An outcome the user wants by the end of a Year, written in the Yearly note.
-_Avoid_: Objective, OKR, target
-
-**Milestone**:
-A dated checkpoint on the way to a Goal, usually within one quarter or month.
-_Avoid_: Phase, stage, sub-goal
-
 **Task**:
-A single checkbox line (`- [ ] …`) anywhere in the vault that the user can complete. It may belong to a Milestone or Goal.
+A single checkbox line (`- [ ] …`) anywhere in the vault that the user can complete.
 _Avoid_: Todo, item, action
 
 **Due date**:
@@ -74,7 +66,7 @@ A note that stands for one period: a Daily, Weekly, Monthly, Quarterly or Yearly
 _Avoid_: Journal file, log
 
 **Yearly note**:
-The Periodic note for a Year; it holds the Year's Goals and is the hub the other Periodic notes link up to.
+The Periodic note for a Year; the other Periodic notes link up to it.
 
 **Journal entry**:
 Free writing in a Periodic note, as opposed to its Tasks.

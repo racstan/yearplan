@@ -1,4 +1,4 @@
-// Pure: the yearplan view's remembered state (mode, date shown, folded rail, sections and goal nodes).
+// Pure: the yearplan view's remembered state (mode, date shown, folded rail and sections).
 import { VIEW_MODES, type ViewMode } from './calendar';
 
 export interface ViewState {
@@ -6,7 +6,7 @@ export interface ViewState {
 	/** 'YYYY-MM-DD' shown last; '' means today. */
 	date: string;
 	railCollapsed: boolean;
-	/** Folded rail sections and goal-tree nodes, by key; true = folded. */
+	/** Folded rail sections, by key; true = folded. */
 	folded: Record<string, boolean>;
 }
 

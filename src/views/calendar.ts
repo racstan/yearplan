@@ -132,27 +132,22 @@ export interface YearMonth {
 	weeks: GridDay[][];
 	/** Task count per day of this month. */
 	counts: Map<string, number>;
-	/** Days of this month on which a Goal is due. */
-	deadlines: Set<string>;
 }
 
-/** The 12 month cards of Year mode: mini calendars with Task counts and Goal deadlines. */
-export function yearModel(m: MomentFn, year: number, tasks: Task[], goalDeadlines: string[]): YearMonth[] {
+/** The 12 month cards of Year mode: mini calendars with Task counts. */
+export function yearModel(m: MomentFn, year: number, tasks: Task[]): YearMonth[] {
 	const byDay = tasksByDay(tasks, { from: `${year}-01-01`, to: `${year}-12-31` });
-	const deadlines = new Set(goalDeadlines);
 	const months: YearMonth[] = [];
 	for (let month = 0; month < 12; month++) {
 		const first = m({ year, month, date: 1 });
 		const weeks = monthGrid(first);
 		const counts = new Map<string, number>();
-		const due = new Set<string>();
 		for (const day of weeks.flat()) {
 			if (!day.inMonth) continue;
 			const n = byDay.get(day.date)?.length ?? 0;
 			if (n > 0) counts.set(day.date, n);
-			if (deadlines.has(day.date)) due.add(day.date);
 		}
-		months.push({ month, name: first.format('MMMM'), date: first.format(ISO), weeks, counts, deadlines: due });
+		months.push({ month, name: first.format('MMMM'), date: first.format(ISO), weeks, counts });
 	}
 	return months;
 }

@@ -4,6 +4,7 @@
 // Layout and drag maths follow obsidian-day-planner (MIT); see `time-block.ts`.
 import { Menu, setIcon } from 'obsidian';
 import { attachReminderMenu } from './reminder-menu';
+import { openTask } from './task-details';
 import { isDone, type Task } from '../tasks/task';
 import { taskDay } from './calendar';
 import { dropTarget, renderEmpty, renderTaskPill, renderTaskRow, shortDate, droppedTask } from './render-task';
@@ -225,14 +226,14 @@ function renderBlock(
 				}
 			}
 		};
-		const onUp = () => {
+		const onUp = (ev: PointerEvent) => {
 			el.releasePointerCapture(e.pointerId);
 			el.removeEventListener('pointermove', onMove);
 			el.removeEventListener('pointerup', onUp);
 			el.removeEventListener('pointercancel', onUp);
 			el.removeClass('is-dragging');
 			if (!moved) {
-				if (mode === 'move') void ctx.actions.open(block.task);
+				if (mode === 'move') openTask(block.task, ctx, ev);
 				return;
 			}
 			if (range.start === block.start && range.end === block.end && targetDay === day) return;
