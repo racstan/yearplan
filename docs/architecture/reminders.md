@@ -38,3 +38,13 @@ Since ntfy delivers queued moments itself, the in-Obsidian channels skip nothing
 ## Catch-up
 
 The service stores the last time it ran. On start, moments between then and now that are no older than the catch-up window (setting, default 12 h) are delivered once, marked as missed; older ones are dropped.
+
+## Files and state
+
+Pure (tested): `reminder-settings.ts` (settings, defaults, normalising), `schedule.ts` (moments, quiet hours, digest, catch-up), `ntfy.ts` (client with injected transport), `ntfy-queue.ts` (queue diff), `reminder-text.ts` (escalation steps as text, `obsidian://` links, random topic, the fired list), `quick-reminders.ts`.
+
+Obsidian-facing (thin): `reminder-service.ts` (30 s tick, catch-up, ntfy sync every 5 min and 10 s after index changes, notice and desktop delivery), `ntfy-http.ts` (`requestUrl` transport), `reminder-settings-tab.ts` (settings section), plus `openTaskDetails` in `src/views/task-details.ts` for notice clicks.
+
+State: the plugin's `data.json` holds the settings and, under `reminderState`, `{ lastRun, ntfyQueue, fired }` in one object. `YearplanPlugin.saveSettings` writes `{ ...settings, reminderState }`, so saving settings never wipes the state. `fired` holds `<ms>|<key>` ids of moments delivered locally and is pruned after 2 days. A sync makes at most 50 ntfy calls; the rest wait for the next sync. Turning ntfy off cancels everything queued that is still in the future. An ntfy error shows one notice an hour. The queue is not tied to a topic: after changing the topic, old queued messages stay on the old topic until they are delivered.
+
+Commands: "Send upcoming digest now" and "Sync reminders with ntfy now".

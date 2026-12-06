@@ -24,6 +24,19 @@ describe('mergeSettings', () => {
 	});
 });
 
+describe('reminder settings', () => {
+	it('defaults and fills nested fields from saved data', async () => {
+		const { mergeSettings } = await import('../src/settings');
+		expect(mergeSettings(null).reminders.defaultTime).toBe('09:00');
+		expect(DEFAULT_SETTINGS.reminders.channels).toEqual({ notice: true, desktop: true, ntfy: false });
+		const s = mergeSettings({ reminders: { channels: { ntfy: true }, digest: { weeksAhead: 7 }, defaultTime: '08:15' } as never });
+		expect(s.reminders.channels).toEqual({ notice: true, desktop: true, ntfy: true });
+		expect(s.reminders.digest.weeksAhead).toBe(2);
+		expect(s.reminders.defaultTime).toBe('08:15');
+		expect(s.reminders.escalation.steps).toEqual([1440, 1440, 720, 720, 360]);
+	});
+});
+
 describe('view state', () => {
 	it('defaults and keeps only valid saved values', async () => {
 		const { mergeSettings } = await import('../src/settings');

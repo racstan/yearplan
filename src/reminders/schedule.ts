@@ -160,6 +160,37 @@ function taskMoments(task: Task, s: ReminderSettings, lo: Date, to: Date, now: D
 	return out;
 }
 
+/** The digest for the moment `at`: open Tasks due or scheduled in the next weeks; null when nothing is coming. */
+export function buildDigest(tasks: Task[], s: ReminderSettings, at: Date): ReminderMoment | null {
+	const from = startOfDay(at);
+	const until = addDaysLocal(from, s.digest.weeksAhead * 7);
+	const items: { iso: string; text: string }[] = [];
+	for (const t of tasks) {
+		if (!isOpen(t)) continue;
+		const dates = [t.dueDate, t.scheduledDate]
+			.filter((x): x is string => x !== null)
+			.filter((iso) => {
+				const d = localAt(iso, '00:00');
+				return d !== null && d >= from && d < until;
+			})
+			.sort();
+		if (dates.length > 0) items.push({ iso: dates[0], text: `${fmtIso(dates[0])} · ${cleanTitle(t)}` });
+	}
+	if (items.length === 0) return null;
+	items.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0));
+	const lines = items.slice(0, 10).map((i) => i.text);
+	if (items.length > 10) lines.push(`… and ${items.length - 10} more`);
+	return {
+		key: `digest-${stamp(at)}`,
+		kind: 'digest',
+		at,
+		task: null,
+		title: `Upcoming: ${items.length} ${items.length === 1 ? 'task' : 'tasks'}`,
+		body: lines.join('\n'),
+		priority: 3,
+	};
+}
+
 function digestMoments(tasks: Task[], s: ReminderSettings, lo: Date, to: Date): ReminderMoment[] {
 	const out: ReminderMoment[] = [];
 	if (!s.digest.enabled) return out;
@@ -168,33 +199,8 @@ function digestMoments(tasks: Task[], s: ReminderSettings, lo: Date, to: Date): 
 		if (s.digest.frequency === 'weekly' && day.getDay() !== s.digest.weekday) continue;
 		const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
 		if (at < lo || at >= to) continue;
-		const from = startOfDay(at);
-		const until = addDaysLocal(from, s.digest.weeksAhead * 7);
-		const items: { iso: string; text: string }[] = [];
-		for (const t of tasks) {
-			if (!isOpen(t)) continue;
-			const dates = [t.dueDate, t.scheduledDate]
-				.filter((x): x is string => x !== null)
-				.filter((iso) => {
-					const d = localAt(iso, '00:00');
-					return d !== null && d >= from && d < until;
-				})
-				.sort();
-			if (dates.length > 0) items.push({ iso: dates[0], text: `${fmtIso(dates[0])} · ${cleanTitle(t)}` });
-		}
-		if (items.length === 0) continue;
-		items.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0));
-		const lines = items.slice(0, 10).map((i) => i.text);
-		if (items.length > 10) lines.push(`… and ${items.length - 10} more`);
-		out.push({
-			key: `digest-${stamp(at)}`,
-			kind: 'digest',
-			at,
-			task: null,
-			title: `Upcoming: ${items.length} ${items.length === 1 ? 'task' : 'tasks'}`,
-			body: lines.join('\n'),
-			priority: 3,
-		});
+		const d = buildDigest(tasks, s, at);
+		if (d) out.push(d);
 	}
 	return out;
 }
