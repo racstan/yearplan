@@ -1,0 +1,164 @@
+// Thin Obsidian adapter: creates and opens Periodic notes, and registers their commands and ribbon icon.
+import { Notice, TFile, type App, type Plugin } from 'obsidian';
+import { m as moment } from './moment';
+import { carryOverCopySection } from './carry-over';
+import { resolvePeriodConfig, type ResolvedPeriodConfig } from './config';
+import { dateFromPath, foldersOf, linkTarget, notePath } from './note-path';
+import { parentDate, parentPeriods, nextPeriod, PERIODS, PERIOD_NAMES, previousPeriod, startOfPeriod, type Moment, type Period } from './period';
+import { defaultTemplate, renderTemplate } from './template';
+import { runTemplater } from './templater';
+import type { JournalSettings } from './journal-settings';
+import type { TaskIndex } from '../index/task-index';
+
+export interface OpenOptions {
+	/** Create the note when it does not exist (default true). */
+	create?: boolean;
+}
+
+interface JournalHost extends Plugin {
+	settings: { journal: JournalSettings };
+	index: TaskIndex;
+}
+
+const ISO = 'YYYY-MM-DD';
+
+type Loose = { plugins?: { getPlugin?: (id: string) => { settings?: unknown } | null }; internalPlugins?: { getPluginById?: (id: string) => { instance?: { options?: unknown } } | undefined } };
+
+export class Journal {
+	constructor(
+		private readonly app: App,
+		private readonly plugin: JournalHost,
+	) {}
+
+	start(): void {
+		const names: Record<Period, string> = { day: "today's daily note", week: "this week's Weekly note", month: "this month's Monthly note", quarter: "this quarter's Quarterly note", year: "this year's Yearly note" };
+		for (const period of PERIODS) {
+			this.plugin.addCommand({
+				id: `open-${period}`,
+				name: `Open ${names[period]}`,
+				callback: () => void this.openPeriodicNote(period),
+			});
+		}
+		this.plugin.addCommand({ id: 'open-previous', name: 'Open previous periodic note', checkCallback: (c) => this.navigate(c, 'prev') });
+		this.plugin.addCommand({ id: 'open-next', name: 'Open next periodic note', checkCallback: (c) => this.navigate(c, 'next') });
+		this.plugin.addCommand({ id: 'open-parent', name: 'Open parent periodic note', checkCallback: (c) => this.navigate(c, 'parent') });
+		this.plugin.addRibbonIcon('calendar-days', "Open today's Daily note", () => void this.openPeriodicNote('day'));
+	}
+
+	/** Own settings, Periodic Notes and core Daily Notes, resolved. */
+	configs(): Record<Period, ResolvedPeriodConfig> {
+		const host = this.app as unknown as Loose;
+		const pn = host.plugins?.getPlugin?.('periodic-notes')?.settings;
+		const core = host.internalPlugins?.getPluginById?.('daily-notes')?.instance?.options;
+		return resolvePeriodConfig(this.plugin.settings.journal.periods, pn, core);
+	}
+
+	/** The period and date a note's path stands for, if it is a Periodic note. */
+	detect(path: string): { period: Period; date: Moment } | null {
+		const configs = this.configs();
+		for (const period of PERIODS) {
+			const cfg = configs[period];
+			if (!cfg.enabled) continue;
+			const date = dateFromPath(moment, path, cfg);
+			if (date) return { period, date };
+		}
+		return null;
+	}
+
+	/** 'YYYY-MM-DD' of a Daily note path, or null. */
+	dailyDate(path: string): string | null {
+		const cfg = this.configs().day;
+		if (!cfg.enabled) return null;
+		return dateFromPath(moment, path, cfg)?.format(ISO) ?? null;
+	}
+
+	pathFor(period: Period, date: Moment): string {
+		return notePath(date, this.configs()[period]);
+	}
+
+	/** Opens the Periodic note, creating it from its template first if needed. */
+	async openPeriodicNote(period: Period, date: Moment = moment(), opts: OpenOptions = {}): Promise<TFile | null> {
+		const cfg = this.configs()[period];
+		if (!cfg.enabled) {
+			new Notice(`The ${PERIOD_NAMES[period]} note is turned off in the settings.`);
+			return null;
+		}
+		const path = notePath(date, cfg);
+		let file = this.app.vault.getAbstractFileByPath(path);
+		if (!(file instanceof TFile)) {
+			if (opts.create === false) return null;
+			file = await this.createNote(period, date, path);
+		}
+		if (!(file instanceof TFile)) return null;
+		await this.app.workspace.getLeaf(false).openFile(file);
+		return file;
+	}
+
+	private async createNote(period: Period, date: Moment, path: string): Promise<TFile> {
+		for (const folder of foldersOf(path)) {
+			if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
+		}
+		const template = await this.readTemplate(this.configs()[period].templatePath);
+		const start = startOfPeriod(date, period);
+		let content = renderTemplate(template ?? defaultTemplate(period), {
+			period,
+			date: start,
+			title: path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, ''),
+			now: moment(),
+			links: this.linksFor(period, start),
+		});
+		if (period === 'day' && this.plugin.settings.journal.carryOver === 'copy' && start.isSame(moment(), 'day')) {
+			const section = carryOverCopySection(this.plugin.index.store.all(), start.format(ISO), (p) => this.dailyDate(p));
+			if (section) content = `${content.replace(/\s*$/, '')}\n\n${section}`;
+		}
+		const file = await this.app.vault.create(path, content);
+		await runTemplater(this.app, file, content);
+		return file;
+	}
+
+	private async readTemplate(templatePath: string): Promise<string | null> {
+		if (!templatePath) return null;
+		const file = this.app.metadataCache.getFirstLinkpathDest(templatePath.replace(/\.md$/, ''), '');
+		if (!file) {
+			new Notice(`Template "${templatePath}" not found; using the built-in one.`);
+			return null;
+		}
+		return this.app.vault.cachedRead(file);
+	}
+
+	/** Link targets for `{{up}}`, `{{prev}}`, `{{next}}` and `{{year}}` of the note for `date`. */
+	private linksFor(period: Period, date: Moment): { up?: string; prev: string; next: string; year: string } {
+		const configs = this.configs();
+		const target = (p: Period, d: Moment) => linkTarget(d, configs[p]);
+		const up = this.parentOf(period, date, configs);
+		return {
+			up: up ? target(up.period, up.date) : undefined,
+			prev: target(period, previousPeriod(date, period)),
+			next: target(period, nextPeriod(date, period)),
+			year: target('year', date),
+		};
+	}
+
+	/** The nearest enabled parent Periodic note (the Yearly note at the latest). */
+	private parentOf(period: Period, date: Moment, configs = this.configs()): { period: Period; date: Moment } | null {
+		const candidates = parentPeriods(period);
+		const found = candidates.find((p) => configs[p].enabled) ?? (period === 'year' ? undefined : 'year');
+		return found ? { period: found, date: parentDate(date, period) } : null;
+	}
+
+	private navigate(checking: boolean, dir: 'prev' | 'next' | 'parent'): boolean {
+		const active = this.app.workspace.getActiveFile();
+		const here = active ? this.detect(active.path) : null;
+		if (!here) return false;
+		if (dir === 'parent' && !this.parentOf(here.period, here.date)) return false;
+		if (checking) return true;
+		if (dir === 'parent') {
+			const up = this.parentOf(here.period, here.date);
+			if (up) void this.openPeriodicNote(up.period, up.date);
+		} else {
+			const step = dir === 'prev' ? previousPeriod : nextPeriod;
+			void this.openPeriodicNote(here.period, step(here.date, here.period));
+		}
+		return true;
+	}
+}

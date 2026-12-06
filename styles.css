@@ -1,0 +1,22 @@
+.yearplan-carryover-muted {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-carryover-group + .yearplan-carryover-group {
+	margin-top: var(--size-4-2);
+}
+
+.yearplan-carryover-note {
+	font-weight: var(--font-semibold);
+}
+
+.yearplan-settings-section {
+	margin-bottom: var(--size-4-2);
+}
+
+.yearplan-settings-section > summary {
+	cursor: pointer;
+	font-weight: var(--font-semibold);
+	padding: var(--size-4-1) 0;
+}
