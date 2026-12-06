@@ -3,6 +3,8 @@ import { inheritedFor } from './journal/config';
 import { defaultJournalSettings, normalizeJournalSettings, type CarryOverMode, type JournalSettings } from './journal/journal-settings';
 import { DEFAULT_FORMATS, PERIODS, PERIOD_NAMES, type Period } from './journal/period';
 import type YearplanPlugin from './main';
+import { defaultReminderSettings, normalizeReminderSettings, type ReminderSettings } from './reminders/reminder-settings';
+import { displayReminderSettings } from './reminders/reminder-settings-tab';
 import { defaultViewState, normalizeViewState, type ViewState } from './views/view-state';
 
 export interface YearplanSettings {
@@ -11,11 +13,14 @@ export interface YearplanSettings {
 	journal: JournalSettings;
 	/** The yearplan view's remembered state. */
 	view: ViewState;
+	/** Reminder rules, channels and ntfy. */
+	reminders: ReminderSettings;
 }
 
 export const DEFAULT_SETTINGS: YearplanSettings = {
 	focusYear: 0,
 	journal: defaultJournalSettings(),
+	reminders: defaultReminderSettings(),
 	view: defaultViewState(),
 };
 
@@ -26,6 +31,7 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		...saved,
 		journal: normalizeJournalSettings(saved?.journal),
 		view: normalizeViewState(saved?.view),
+		reminders: normalizeReminderSettings(saved?.reminders),
 	};
 }
 
@@ -56,6 +62,7 @@ export class YearplanSettingTab extends PluginSettingTab {
 				}));
 
 		this.displayJournal(containerEl);
+		displayReminderSettings(containerEl, this.plugin);
 	}
 
 	private displayJournal(containerEl: HTMLElement): void {
