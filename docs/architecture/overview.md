@@ -1,0 +1,32 @@
+# Architecture overview
+
+```
+src/
+  main.ts            Plugin entry: wires settings, index, views, commands.
+  settings.ts        Settings shape, defaults, settings tab.
+  tasks/             Pure: Task model, parse/serialize (Tasks emoji + Dataview formats), dates, priority,
+                     recurrence. Ported from obsidian-tasks (MIT). No `obsidian` import.
+  index/             TaskIndex: scans the vault, keeps tasks per file, updates on vault events,
+                     answers queries (by date range, status, goal, file). Thin Obsidian adapter + pure core.
+  journal/           (Goal "journal") Periodic notes: daily…yearly, templates, carry-over.
+  views/             (Goal "views") Year / Quarter / Month / Week / Day timeline, goal tree.
+  reminders/         (Goal "reminders") Reminder scheduling, ntfy client, delivery channels.
+  ai/                (Goal "ai") Backend adapters (from AI Scheduler), change sets, approval.
+tests/               vitest unit tests for the pure modules.
+```
+
+## Data flow
+
+Vault Markdown → `TaskIndex` (parse each file with `tasks/`) → views, reminders and AI read from the index → edits go back to the Markdown line through `tasks/` serialization (never a separate store).
+
+## Task line format
+
+Tasks emoji format, plus Dataview inline fields for what Tasks lacks:
+
+```
+- [ ] Draft Q2 roadmap ⏫ 🛫 2026-04-01 ⏳ 2026-04-06 📅 2026-04-10 🔁 every month [estimate:: 3h] [remind:: due-1d] [remind:: 2026-04-08 09:00] [goal:: Ship v1]
+```
+
+- `[estimate:: 90m | 3h | 1h30m]` Effort estimate.
+- `[remind:: <spec>]` repeatable. Fixed: `YYYY-MM-DD HH:mm`. Relative: `<due|scheduled|start>-<n><m|h|d|w>` optionally `@HH:mm`, e.g. `due-1d@09:00`.
+- `[goal:: <name or [[link]]>]` the Goal or Milestone the Task belongs to.

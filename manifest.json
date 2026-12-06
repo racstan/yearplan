@@ -1,0 +1,10 @@
+{
+  "id": "yearplan",
+  "name": "Yearplan",
+  "version": "0.1.0",
+  "minAppVersion": "1.6.6",
+  "description": "Plan your year: goals, milestones, tasks, journal notes and smart reminders, with AI planning through Claudian, Oh My Claudian or Copilot.",
+  "author": "racstan",
+  "authorUrl": "https://github.com/racstan",
+  "isDesktopOnly": false
+}
