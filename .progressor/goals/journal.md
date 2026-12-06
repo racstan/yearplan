@@ -1,3 +1,115 @@
 # Journal: periodic notes and carry-over
 
 ## Tasks
+
+- [x] Period maths and note paths ^t1
+  - summary: Pure: start/end, previous/next and parent period for day, week, month, quarter, year; note path from date and format, and date from a note path. Moment injected, ported from obsidian-daily-notes-interface (MIT).
+  - code: `src/journal/period.ts`
+  - code: `src/journal/note-path.ts`
+  - code: `tests/journal-period.test.ts`
+  - helper: Sonnet
+  - helper branch: journal
+  - commits: ffd4403
+  - branch: main
+  - tests: 86 passed
+  - estimate: 1h
+  - time spent: 9m
+  - started: 2026-12-06T16:11:08.417Z
+  - finished: 2026-12-06T16:20:28.614Z
+  - added: 2026-12-06T16:10:35.241Z by AI
+  - updated: 2026-12-06T16:20:28.811Z by AI
+- [x] Read Daily and Periodic Notes settings ^t2
+  - summary: Pure resolver: yearplan's own per-period settings, else Periodic Notes plugin settings, else core Daily Notes settings, else defaults.
+  - code: `src/journal/config.ts`
+  - code: `tests/journal-config.test.ts`
+  - code: `src/journal/journal-settings.ts`
+  - helper: Sonnet
+  - helper branch: journal
+  - commits: ffd4403
+  - branch: main
+  - tests: 86 passed
+  - estimate: 1h
+  - time spent: 9m
+  - started: 2026-12-06T16:11:08.417Z
+  - finished: 2026-12-06T16:20:28.615Z
+  - added: 2026-12-06T16:10:35.241Z by AI
+  - updated: 2026-12-06T16:20:28.998Z by AI
+- [x] Templates with built-in variables and Templater ^t3
+  - summary: Pure renderer for {{date}}, {{date:FMT}}, {{title}}, {{time}}, weekday variables and {{up}}/{{prev}}/{{next}} links; runs Templater on the new note when it is installed (never bundled).
+  - code: `src/journal/template.ts`
+  - code: `src/journal/templater.ts`
+  - code: `tests/journal-template.test.ts`
+  - helper: Sonnet
+  - helper branch: journal
+  - commits: ffd4403
+  - branch: main
+  - tests: 86 passed
+  - estimate: 1h
+  - time spent: 9m
+  - started: 2026-12-06T16:11:08.419Z
+  - finished: 2026-12-06T16:20:28.616Z
+  - added: 2026-12-06T16:10:35.241Z by AI
+  - updated: 2026-12-06T16:20:29.185Z by AI
+- [x] Create and navigate periodic notes ^t4
+  - summary: Commands to open or create the current day/week/month/quarter/year note, step to the previous/next note and go up a period; ribbon icon; created notes link up to the Yearly note.
+  - code: `src/journal/journal.ts`
+  - code: `src/main.ts`
+  - code: `src/journal/moment.ts`
+  - helper: Sonnet
+  - helper branch: journal
+  - commits: e781e98
+  - branch: main
+  - tests: 86 passed
+  - estimate: 1h 30m
+  - time spent: 9m
+  - started: 2026-12-06T16:11:08.419Z
+  - finished: 2026-12-06T16:20:28.616Z
+  - added: 2026-12-06T16:10:35.241Z by AI
+  - updated: 2026-12-06T16:20:29.367Z by AI
+- [x] Carry-over of unfinished tasks ^t5
+  - summary: Pure query of earlier unfinished Tasks from the TaskIndex; a yearplan-carryover code block renders them in today's note with toggles that edit the source line; optional copy mode copies them into the new Daily note.
+  - code: `src/journal/carry-over.ts`
+  - code: `src/journal/carry-over-block.ts`
+  - code: `tests/journal-carry-over.test.ts`
+  - helper: Sonnet
+  - helper branch: journal
+  - commits: 43d0a28 e781e98 ffd4403
+  - branch: main
+  - tests: 86 passed
+  - estimate: 2h
+  - time spent: 9m
+  - started: 2026-12-06T16:11:08.420Z
+  - finished: 2026-12-06T16:20:28.617Z
+  - added: 2026-12-06T16:10:35.241Z by AI
+  - updated: 2026-12-06T16:20:29.556Z by AI
+- [x] Journal settings, docs and notices ^t6
+  - summary: Collapsible per-period settings and carry-over mode in the settings tab; architecture doc; MIT notices for ported code.
+  - code: `src/settings.ts`
+  - code: `docs/architecture/journal.md`
+  - code: `NOTICE.md`
+  - code: `AGENTS.md`
+  - code: `docs/architecture/overview.md`
+  - code: `styles.css`
+  - helper: Sonnet
+  - helper branch: journal
+  - commits: e781e98
+  - branch: main
+  - tests: 86 passed, Gitea CI green
+  - estimate: 45m
+  - time spent: 9m
+  - started: 2026-12-06T16:11:08.421Z
+  - finished: 2026-12-06T16:20:28.617Z
+  - added: 2026-12-06T16:10:35.241Z by AI
+  - updated: 2026-12-06T16:20:29.747Z by AI
+
+## Hand tests
+
+- [ ] Run 'Open today's Daily note' (or the calendar ribbon icon): a note for today appears with a ← previous · ↑ week · next → line and a Carry-over section; then try 'Open previous/next/parent periodic note' from it. ^h1
+  - task: ^t4
+  - added: 2026-12-06T16:20:29.751Z by AI
+- [ ] With the core Daily Notes or Periodic Notes plugin already set up (folder, format, template), check that yearplan creates notes in the same folder and format and uses that template. ^h2
+  - task: ^t4
+  - added: 2026-12-06T16:20:29.755Z by AI
+- [ ] Leave a task unticked in yesterday's Daily note, open today's: it shows under Carry-over with a link to yesterday; ticking it there ticks the line in yesterday's note. ^h3
+  - task: ^t5
+  - added: 2026-12-06T16:20:29.760Z by AI
