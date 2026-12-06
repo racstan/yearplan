@@ -26,13 +26,25 @@ Quiet hours move every non-fixed moment that falls inside them to the end of the
 - Rate limits (server defaults): a burst of 60 requests per visitor, then one more every 5 s. yearplan therefore syncs by difference: it keeps the queued set in plugin data and only publishes new or changed moments and cancels removed ones.
 - Requests go through Obsidian's `requestUrl` (no CORS issue, works on mobile).
 
+Checked live on 2026-12-06 against ntfy.sh with a throwaway topic (`NtfyClient` from `src/reminders/ntfy.ts`): a delayed message cancelled by DELETE was never delivered (subscribers got `message_delete`); a delayed message published again with the same sequence ID was delivered once, with the new content only; a wrong token gave 401 and the error did not contain it.
+
 ## Sync with ntfy
 
 While Obsidian runs, every few minutes and on index changes (debounced), the service works out the moments in the next horizon (default 3 days) and compares them with what it queued before (stored in plugin data: sequence ID → moment and content hash):
-new → publish with delay; changed content or time → publish again with the same sequence ID (replaces); gone (Task moved, completed, deleted) and still in the future → cancel. The sequence ID is `yp-` plus a hash of the Task identity (path + description) and the Reminder kind, so a line moving inside its note keeps its ID.
+new → publish with delay; changed content or time → publish again with the same sequence ID (replaces); gone (Task moved, completed, deleted) and still in the future → cancel. The sequence ID is the moment key: a hash of the Task identity (path + description), the Reminder kind and its index (`digest-YYYYMMDDHHmm` for the digest), so a line moving inside its note keeps its ID.
 
 Since ntfy delivers queued moments itself, the in-Obsidian channels skip nothing: the notice and desktop notification fire locally; ntfy fires on the phone.
 
 ## Catch-up
 
 The service stores the last time it ran. On start, moments between then and now that are no older than the catch-up window (setting, default 12 h) are delivered once, marked as missed; older ones are dropped.
+
+## Files and state
+
+Pure (tested): `reminder-settings.ts` (settings, defaults, normalising), `schedule.ts` (moments, quiet hours, digest, catch-up), `ntfy.ts` (client with injected transport), `ntfy-queue.ts` (queue diff), `reminder-text.ts` (escalation steps as text, `obsidian://` links, random topic, the fired list), `quick-reminders.ts`.
+
+Obsidian-facing (thin): `reminder-service.ts` (30 s tick, catch-up, ntfy sync every 5 min and 10 s after index changes, notice and desktop delivery), `ntfy-http.ts` (`requestUrl` transport), `reminder-settings-tab.ts` (settings section), plus `openTaskDetails` in `src/views/task-details.ts` for notice clicks.
+
+State: the plugin's `data.json` holds the settings and, under `reminderState`, `{ lastRun, ntfyQueue, ntfyTarget, fired }` in one object. `YearplanPlugin.saveSettings` writes `{ ...settings, reminderState }`, so saving settings never wipes the state. `fired` holds `<ms>|<key>` ids of moments delivered locally and is pruned after 2 days. A sync makes at most 30 ntfy calls (ntfy's default burst is 60) and saves the queue after each one, so a failure (429, offline) keeps what was done; the rest wait for the next sync. Turning ntfy off cancels everything queued that is still in the future. An ntfy error shows one notice an hour. `ntfyTarget` is the server and topic the queue was made on: when either changes, the next sync cancels what is still queued on the old one (best effort) and queues afresh on the new one. A cancel that gets 404 (already gone) counts as done.
+
+Commands: "Send upcoming digest now" and "Sync reminders with ntfy now".

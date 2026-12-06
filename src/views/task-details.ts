@@ -1,11 +1,13 @@
 // The task details window: what a Task says (status, priority, dates, recurrence, estimate, Reminders, tags, where
 // it lives), with Mark done, Add reminder and Open note. Opened by tapping or clicking a Task anywhere in the view.
-import { Modal, setIcon } from 'obsidian';
+import { Modal, setIcon, type App } from 'obsidian';
+import { m as moment } from '../journal/moment';
 import { formatEstimate, formatReminder } from '../tasks/fields';
 import { recurrenceToText } from '../tasks/recurrence-rule';
 import { isDone, type Task } from '../tasks/task';
 import { showReminderMenu } from './reminder-menu';
 import { stripTimeRange } from './time-block';
+import type { TaskActions } from './task-actions';
 import type { ViewContext } from './view-context';
 
 const STATUS_NAMES: Record<Task['status']['type'], string> = {
@@ -28,6 +30,28 @@ const PRIORITY_NAMES: Record<Task['priority'], string> = {
 export function openTask(task: Task, ctx: ViewContext, e?: MouseEvent): void {
 	if (e && (e.ctrlKey || e.metaKey)) void ctx.actions.open(task, true);
 	else new TaskDetailsModal(task, ctx).open();
+}
+
+/**
+ * Opens the task details window outside the yearplan view (from a Reminder notice): builds the minimal context the
+ * window and the Reminder menu read. `reminderTime` is 'HH:mm'.
+ */
+export function openTaskDetails(app: App, task: Task, actions: TaskActions, reminderTime: string): void {
+	const today = moment().format('YYYY-MM-DD');
+	const ctx: ViewContext = {
+		m: moment,
+		today,
+		date: today,
+		tasks: [task],
+		actions,
+		app,
+		reminderTime,
+		goTo: () => {},
+		capture: () => {},
+		isFolded: () => false,
+		setFolded: () => {},
+	};
+	new TaskDetailsModal(task, ctx).open();
 }
 
 export class TaskDetailsModal extends Modal {
