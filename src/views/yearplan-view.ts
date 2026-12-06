@@ -102,14 +102,14 @@ export class YearplanView extends ItemView {
 		}, 150);
 	}
 
-	private update(patch: Partial<ViewState>): void {
+	private update(patch: Partial<ViewState>, rerender = true): void {
 		Object.assign(this.state, patch);
 		if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
 		this.saveTimer = window.setTimeout(() => {
 			this.saveTimer = null;
 			void this.host.saveSettings();
 		}, 500);
-		this.render();
+		if (rerender) this.render();
 	}
 
 	private goTo(mode: ViewMode, date: string): void {
@@ -153,7 +153,7 @@ export class YearplanView extends ItemView {
 			setFolded: (key, folded) => {
 				if (folded) this.state.folded[key] = true;
 				else delete this.state.folded[key];
-				this.update({});
+				this.update({}, false);
 			},
 		};
 	}
