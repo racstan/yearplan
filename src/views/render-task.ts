@@ -6,6 +6,7 @@ import type { Progress } from './goal-tree';
 import { progressRatio } from './goal-tree';
 import { formatTimeRange, parseTimeBlock, stripTimeRange } from './time-block';
 import type { ViewContext } from './view-context';
+import { attachReminderMenu, showReminderMenu } from './reminder-menu';
 
 const PRIORITY_GLYPH: Partial<Record<Priority, string>> = { highest: '!!!', high: '!!', medium: '!', low: '↓', lowest: '↓↓' };
 
@@ -53,7 +54,17 @@ export function renderTaskRow(parent: HTMLElement, task: Task, ctx: ViewContext,
 	if (task.startDate) chip(chips, 'start', 'play', `Start ${shortDate(ctx, task.startDate)}`);
 	if (task.estimateMinutes !== null) chip(chips, 'estimate', 'timer', formatEstimate(task.estimateMinutes));
 	if (task.goal) chip(chips, 'goal', 'target', task.goal.replace(/^\[\[|\]\]$/g, '').split('|').pop() ?? task.goal);
+	if (task.reminders.length > 0) chip(chips, 'reminder', 'bell', String(task.reminders.length));
 	if (chips.childElementCount === 0) chips.remove();
+	if (!isDone(task)) {
+		const bell = row.createDiv({ cls: 'clickable-icon yearplan-remind-btn', attr: { 'aria-label': 'Add reminder' } });
+		setIcon(bell, 'bell-plus');
+		bell.addEventListener('click', (e) => {
+			e.stopPropagation();
+			showReminderMenu(task, ctx, e);
+		});
+		attachReminderMenu(row, task, ctx);
+	}
 	row.addEventListener('click', (e) => void ctx.actions.open(task, e.ctrlKey || e.metaKey));
 	if (opts.draggable) makeDraggable(row, task);
 	return row;
@@ -71,6 +82,7 @@ export function renderTaskPill(parent: HTMLElement, task: Task, ctx: ViewContext
 		void ctx.actions.open(task, e.ctrlKey || e.metaKey);
 	});
 	makeDraggable(pill, task);
+	if (!isDone(task)) attachReminderMenu(pill, task, ctx);
 	return pill;
 }
 

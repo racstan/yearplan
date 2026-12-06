@@ -1,4 +1,5 @@
 // What each mode renderer of the yearplan view gets: the Tasks, the goal tree, today, and the view's actions.
+import type { App } from 'obsidian';
 import type { MomentFn } from '../journal/period';
 import type { Task } from '../tasks/task';
 import type { ViewMode } from './calendar';
@@ -14,6 +15,9 @@ export interface ViewContext {
 	tasks: Task[];
 	tree: GoalTree;
 	actions: TaskActions;
+	app: App;
+	/** 'HH:mm' used for date-only Reminders. */
+	reminderTime: string;
 	goTo(mode: ViewMode, date: string): void;
 	/** Opens quick capture for `date` (default: the date shown), with `text` filled in. */
 	capture(date?: string, text?: string): void;

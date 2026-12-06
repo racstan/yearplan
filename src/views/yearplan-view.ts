@@ -25,6 +25,8 @@ export interface ViewHost {
 	saveSettings(): Promise<void>;
 	index: TaskIndex;
 	journal: Journal;
+	/** 'HH:mm' for date-only Reminders, from the reminder settings. */
+	reminderTime?: () => string;
 }
 
 const MODE_ICONS: Record<ViewMode, string> = {
@@ -147,6 +149,8 @@ export class YearplanView extends ItemView {
 			tasks,
 			tree: buildGoalTree(tasks, Number(this.date.slice(0, 4)), this.periodOf()),
 			actions: this.actions,
+			app: this.app,
+			reminderTime: this.host.reminderTime?.() ?? '09:00',
 			goTo: (mode, date) => this.goTo(mode, date),
 			capture: (date, text) => this.capture(date, text),
 			isFolded: (key) => this.state.folded[key] === true,

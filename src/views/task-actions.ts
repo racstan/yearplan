@@ -3,7 +3,9 @@ import { MarkdownView, Notice, TFile, type App } from 'obsidian';
 import { m as moment } from '../journal/moment';
 import { completeTask } from '../tasks/recurrence';
 import { serializeTask } from '../tasks/serialize';
-import type { Task } from '../tasks/task';
+import { withReminder } from '../reminders/quick-reminders';
+import { formatReminder } from '../tasks/fields';
+import type { Reminder, Task } from '../tasks/task';
 import type { Journal } from '../journal/journal';
 import { appendLine, captureLine, replaceTaskLine, timeBlockLine, type CaptureInput } from './line-edit';
 import type { TimeRange } from './time-block';
@@ -42,6 +44,20 @@ export class TaskActions {
 	/** Moves the Task to another day (sets ⏳), keeping any time range. */
 	async reschedule(task: Task, day: string): Promise<void> {
 		await this.rewrite(task, [serializeTask({ ...task, scheduledDate: day })]);
+	}
+
+	/** Adds `reminder` to the Task's line as `[remind:: …]`. */
+	async addReminder(task: Task, reminder: Reminder): Promise<void> {
+		const next = withReminder(task, reminder);
+		if (next === task) return;
+		await this.rewrite(task, [serializeTask(next)]);
+		new Notice(`Reminder added: ${formatReminder(reminder)}`);
+	}
+
+	/** Takes `reminder` off the Task's line. */
+	async removeReminder(task: Task, reminder: Reminder): Promise<void> {
+		const spec = formatReminder(reminder);
+		await this.rewrite(task, [serializeTask({ ...task, reminders: task.reminders.filter((r) => formatReminder(r) !== spec) })]);
 	}
 
 	/** Adds a captured Task to the end of `day`'s Daily note, creating the note when needed. */

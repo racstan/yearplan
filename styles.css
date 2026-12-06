@@ -1043,3 +1043,20 @@
 .is-phone .yearplan-segmented .yearplan-segment {
 	padding: 2px var(--size-4-2);
 }
+
+/* Reminders */
+.yearplan-chip-reminder {
+	--yearplan-chip: var(--text-muted);
+}
+
+.yearplan-task-row .yearplan-remind-btn {
+	align-self: flex-start;
+	opacity: 0;
+	transition: opacity 120ms ease-out;
+}
+
+.yearplan-task-row:hover .yearplan-remind-btn,
+.yearplan-task-row .yearplan-remind-btn:focus-visible,
+.is-mobile .yearplan-task-row .yearplan-remind-btn {
+	opacity: 1;
+}
