@@ -92,13 +92,14 @@ class CarryOverBlock extends MarkdownRenderChild {
 		if (!(file instanceof TFile)) return;
 		let ok = true;
 		await this.app.vault.process(file, (data) => {
-			const lines = data.split('\n');
+			const eol = data.includes('\r\n') ? '\r\n' : '\n';
+			const lines = data.split(eol);
 			if (lines[task.lineNumber] !== task.originalMarkdown) {
 				ok = false;
 				return data;
 			}
 			lines.splice(task.lineNumber, 1, ...completeTask(task, today));
-			return lines.join('\n');
+			return lines.join(eol);
 		});
 		if (!ok) new Notice('That task has changed in its note; nothing was done.');
 	}
