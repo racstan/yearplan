@@ -1,3 +1,112 @@
 # Views: year, month, week and day timeline
 
 ## Tasks
+
+- [x] DESIGN.md from Task Genius look ^t1
+  - summary: Study Task Genius screenshots/docs (look only), write DESIGN.md with colours mapped to Obsidian CSS variables, commit in design-md, copy to yearplan root with source note.
+  - code: `C:/Programming/design-md/designs/product/yearplan/DESIGN.md`
+  - code: `DESIGN.md`
+  - branch: main
+  - estimate: 45m
+  - time spent: 2m
+  - started: 2026-12-06T16:26:24.015Z
+  - finished: 2026-12-06T16:28:30.090Z
+  - added: 2026-12-06T16:25:55.422Z by AI
+  - updated: 2026-12-06T16:28:30.285Z by AI
+- [x] Pure view logic ^t2
+  - summary: Pure modules: period ranges and grids (year density, month, week), goal tree with progress, time-block parse/serialize and drag snapping (ported from Day Planner, MIT).
+  - code: `src/views/period-grid.ts`
+  - code: `src/views/goal-tree.ts`
+  - code: `src/views/time-block.ts`
+  - code: `tests/views-*.test.ts`
+  - code: `src/views/calendar.ts`
+  - code: `src/views/line-edit.ts`
+  - code: `src/views/view-state.ts`
+  - code: `tests/views-calendar.test.ts`
+  - code: `tests/views-goal-tree.test.ts`
+  - code: `tests/views-time-block.test.ts`
+  - code: `tests/views-line-edit.test.ts`
+  - code: `NOTICE.md`
+  - commits: 6583eec
+  - branch: main
+  - tests: 118 passed
+  - estimate: 2h
+  - time spent: 21m
+  - started: 2026-12-06T16:28:30.091Z
+  - finished: 2026-12-06T16:49:59.203Z
+  - added: 2026-12-06T16:25:55.422Z by AI
+  - updated: 2026-12-06T16:49:59.398Z by AI
+- [x] Yearplan ItemView and modes ^t3
+  - summary: One ItemView with Year/Quarter/Month/Week/Day modes, collapsible goal-tree sidebar, quick capture, journal note links; reads plugin.index.
+  - code: `src/views/yearplan-view.ts`
+  - code: `src/views/render-*.ts`
+  - code: `src/main.ts`
+  - code: `styles.css`
+  - code: `src/views/render-year.ts`
+  - code: `src/views/render-quarter.ts`
+  - code: `src/views/render-month.ts`
+  - code: `src/views/render-task.ts`
+  - code: `src/views/goal-tree-view.ts`
+  - code: `src/views/quick-capture.ts`
+  - code: `src/views/task-actions.ts`
+  - code: `src/journal/journal.ts`
+  - code: `docs/architecture/views.md`
+  - branch: main
+  - estimate: 3h
+  - finished: 2026-12-06T16:49:59.204Z
+  - added: 2026-12-06T16:25:55.422Z by AI
+  - updated: 2026-12-06T16:49:59.524Z by AI
+- [x] Day timeline drag and resize ^t4
+  - summary: Day/Week timeline: pointer drag to move (also across days in Week), bottom handle to resize, drop a Task on a column, tap a free slot for a menu; writes HH:mm - HH:mm and ⏳ back to the line.
+  - code: `src/views/day-timeline.ts`
+  - branch: main
+  - estimate: 1h 30m
+  - finished: 2026-12-06T16:49:59.204Z
+  - added: 2026-12-06T16:25:55.422Z by AI
+  - updated: 2026-12-06T16:49:59.640Z by AI
+- [x] Verify, screenshots, merge and CI ^t5
+  - summary: Review diff, run tests, render in a test vault, merge, push both remotes, Gitea CI green, hand tests.
+  - code: `styles.css`
+  - branch: main
+  - tests: 118 passed, Gitea CI run 460 check job green
+  - estimate: 1h
+  - started: 2026-12-06T16:49:59.205Z
+  - finished: 2026-12-06T16:50:13.499Z
+  - added: 2026-12-06T16:25:55.422Z by AI
+  - updated: 2026-12-06T16:50:13.687Z by AI
+
+## Decisions
+
+- Goals = Task lines in the Yearly note; Milestones = Task lines in Quarterly/Monthly notes, tied to a Goal by [goal:: ]; other Tasks tie to a Milestone or Goal by [goal:: ]. Progress = done/total of tied Tasks; a Goal's deadline is its due date. ^c1
+  - added: 2026-12-06T16:28:30.289Z by AI
+- Time blocks use Day Planner's line format: 'HH:mm - HH:mm' at the start of the description, on the day of the Task's scheduled date (dropping on a day sets ⏳ to it). ^c2
+  - added: 2026-12-06T16:28:30.293Z by AI
+- Quick capture appends the new Task to the target day's Daily note (created if missing) with ⏳ that day. ^c3
+  - added: 2026-12-06T16:28:30.296Z by AI
+- Built by the main session itself: the Sonnet helper subagent was refused by the permission classifier and a separate session could not be started from a session-started turn. ^c4
+  - added: 2026-12-06T16:49:59.643Z by AI
+
+## Hand tests
+
+- [x] In the planner's Day and Week modes, drag a time block to a new time or another day, and drag its bottom edge to make it longer; the task line's times and ⏳ date change to match. ^h1
+  - task: ^t4
+  - note: In real Obsidian 1.11.7 (test vault, mouse input via DevTools): moved 10:00 block to 11:00, resized 14:30→15:00, dragged Gym Mon→Wed; each line rewritten correctly.
+  - by: AI
+  - marked: 2026-12-06T16:50:13.429Z
+  - seen: yes
+  - added: 2026-12-06T16:50:07.407Z by AI
+  - updated: 2026-12-06T16:50:13.430Z by AI
+- [x] Click New task, type a task and press Enter: it lands at the end of that day's Daily note (made from its template if missing) and the planner stays open; ticking a task's box in the planner completes it in its note. ^h2
+  - task: ^t3
+  - note: Captured 'Captured from test' for 11 Dec: Daily note created from the built-in template, line appended with ⏳; view stayed open. Ticked 'Call the bank': line got [x] and ✅ date.
+  - by: AI
+  - marked: 2026-12-06T16:50:13.467Z
+  - seen: yes
+  - added: 2026-12-06T16:50:07.436Z by AI
+  - updated: 2026-12-06T16:50:13.468Z by AI
+- [ ] On a phone or tablet, open the planner (calendar icon in the ribbon): drag a time block with your finger, and tap an empty time slot to pick a task to put there. ^h3
+  - added: 2026-12-06T16:50:18.100Z by AI
+- [ ] On a computer, drag a task from the Day mode's Unscheduled list onto the timeline, and drag a task pill to another day in Month mode; the task moves to that time or day. ^h4
+  - added: 2026-12-06T16:50:18.104Z by AI
+- [ ] In your own vault, open the planner: your Yearly note's tasks show as Goals in the left Goals list, and the notebook button at the top right opens the right Daily/Weekly/Monthly/Quarterly/Yearly note in a new tab. ^h5
+  - added: 2026-12-06T16:50:18.108Z by AI

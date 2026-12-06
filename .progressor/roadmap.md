@@ -14,12 +14,13 @@
   - waiting on: hand tests
   - added: 2026-12-06T15:52:28.968Z by AI
   - updated: 2026-12-06T16:20:38.084Z by AI
-- [ ] [Views: year, month, week and day timeline](goals/views.md) ^views
+- [/] [Views: year, month, week and day timeline](goals/views.md) ^views
   - outcome: A yearplan view with Year, Quarter, Month, Week and Day (time-block timeline) modes, a goal tree, and a Task-Genius-inspired look built on Obsidian theme variables.
   - estimate: 16h
   - waits on: foundation
+  - waiting on: hand tests
   - added: 2026-12-06T15:52:29.011Z by AI
-  - updated: 2026-12-06T15:52:29.015Z by AI
+  - updated: 2026-12-06T16:50:18.167Z by AI
 - [ ] [Reminders and ntfy](goals/reminders.md) ^reminders
   - outcome: Fixed and relative reminders, effort-based lead time, overdue escalation and an upcoming digest, delivered in Obsidian, as desktop notices and via ntfy (queued server-side up to 3 days ahead).
   - estimate: 10h
