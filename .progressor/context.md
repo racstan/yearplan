@@ -1,6 +1,6 @@
 # Important context
 
-Yearplan is an Obsidian plugin (C:\Programming\yearplan; private on GitHub racstan/yearplan and local Gitea root/yearplan; CI on Gitea). It is a year-first planner (year, quarter, month, week, day) with tasks in Tasks-plugin format, journal (periodic) notes, reminders with ntfy, Task-Genius-style task views, and AI via Claudian, Oh My Claudian or Copilot. No goals or milestones: the Developer removed them.
+Yearplan is an Obsidian plugin (C:\Programming\yearplan; PUBLIC on GitHub racstan/yearplan since 2026-12-07; CI is GitHub Actions only, `.github/workflows/ci.yml`; push to origin only, Gitea is no longer used for this project). It is a year-first planner (year, quarter, month, week, day) with tasks in Tasks-plugin format, journal (periodic) notes, reminders with ntfy, Task-Genius-style task views, and AI via Claudian, Oh My Claudian or Copilot. No goals or milestones: the Developer removed them.
 
 Modular is the main design principle: every feature can be switched on or off in settings, and off means hidden (see hard rule s1).
 

@@ -81,14 +81,18 @@
   - finished: 2026-12-06T16:56:39.259Z
   - added: 2026-12-06T16:54:19.992Z by AI
   - updated: 2026-12-06T16:56:39.438Z by AI
-- [/] Verify, merge and phone hand tests ^t6
+- [x] Verify, merge and phone hand tests ^t6
   - summary: Review, run tests and lint, live ntfy test, merge, push both remotes, Gitea CI; hand tests for phone delivery.
+  - commits: 639993c dfb1b30 e9efa80 1ca0768
+  - branch: main
+  - tests: 178 passed; GitHub Actions run 47733720151 green on 639993c; live ntfy.sh checks OK
   - estimate: 45m
-  - timing since: 2026-12-06T17:14:40.833Z
+  - time spent: 8h 56m
   - started: 2026-12-06T17:14:40.834Z
+  - finished: 2026-12-07T02:10:35.088Z
   - added: 2026-12-06T16:54:19.992Z by AI
-  - updated: 2026-12-06T17:14:40.834Z by AI
-- [ ] Feature toggles for reminders (hard rule s1) ^t7
+  - updated: 2026-12-07T02:10:35.215Z by AI
+- [x] Feature toggles for reminders (hard rule s1) ^t7
   - summary: A shared isEnabled/setEnabled helper over a feature registry; reminders and each channel, lead time, escalation and digest switch off fully: bell, menus, settings sections, commands and background work hidden or stopped.
   - code: `src/features.ts`
   - code: `src/settings.ts`
@@ -99,8 +103,20 @@
   - code: `src/views/task-details.ts`
   - code: `src/main.ts`
   - code: `tests/features.test.ts`
+  - code: `src/reminders/reminder-settings.ts`
+  - code: `src/reminders/schedule.ts`
+  - code: `src/views/view-context.ts`
+  - code: `src/views/yearplan-view.ts`
+  - code: `tests/settings.test.ts`
+  - code: `tests/reminders-schedule.test.ts`
+  - code: `docs/architecture/reminders.md`
+  - code: `docs/architecture/overview.md`
+  - branch: main
+  - tests: 178 passed; test vault: off hides bell, menu, commands, settings; queue cancelled
   - estimate: 45m
+  - finished: 2026-12-07T02:10:09.145Z
   - added: 2026-12-06T17:15:42.005Z by AI
+  - updated: 2026-12-07T02:10:09.278Z by AI
 
 ## Hand tests
 
@@ -130,6 +146,9 @@
 - [ ] Your own ntfy server: set its URL and access token in settings, Send test arrives; the token field stays hidden. ^h7
   - task: ^t6
   - added: 2026-12-06T17:15:01.436Z by AI
+- [ ] In Yearplan settings switch Reminders off: the bell on task rows, the reminder menu, Add reminder in the task window and the two reminder commands disappear; switch it on again and they come back. ^h8
+  - task: ^t7
+  - added: 2026-12-07T02:10:09.283Z by AI
 
 ## Detour: View fixes: drop Goals rail, Yearplan branding, task details window ^d1
 

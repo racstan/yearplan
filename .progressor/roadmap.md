@@ -25,9 +25,9 @@
   - outcome: Fixed and relative reminders, effort-based lead time, overdue escalation and an upcoming digest, delivered in Obsidian, as desktop notices and via ntfy (queued server-side up to 3 days ahead).
   - estimate: 10h
   - waits on: foundation
-  - claimed by: s-11b7fa (pid 27772) on homepc since 2026-12-06T16:53:26.006Z
+  - waiting on: hand tests
   - added: 2026-12-06T15:52:29.055Z by AI
-  - updated: 2026-12-06T16:53:26.007Z by AI
+  - updated: 2026-12-07T02:10:35.329Z by AI
 - [ ] [Modules: every feature can be turned on or off](goals/modules.md) ^modules
   - outcome: A Features page in settings lists every Yearplan feature grouped by area with an on/off switch; turning one off hides all of its UI (rail entries, view modes, commands, ribbon icons, menu items, settings sections) and stops its background work, live without a restart; existing views, journal, carry-over, quick capture, task details and reminders are retrofitted onto one shared feature registry.
   - estimate: 4h
