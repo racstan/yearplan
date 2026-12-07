@@ -1,15 +1,47 @@
 // Pure: Yearplan is modular. Every feature has a switch in `settings.features` (on by default); off hides all its UI
-// and stops its background work. A child feature is on only while its parent is on. Later goals add their ids here.
+// and stops its background work. A child feature is on only while its parent is on. Add new ids here.
 
+export type FeatureArea = 'View' | 'Tasks' | 'Journal' | 'Reminders';
+
+/** Areas in the order the Features page shows them. */
+export const FEATURE_AREAS: readonly FeatureArea[] = ['View', 'Tasks', 'Journal', 'Reminders'];
+
+interface FeatureDef {
+	parent: string | null;
+	name: string;
+	area: FeatureArea;
+}
+
+// Listed in tree order (a parent before its children): the Features page follows this order.
 export const FEATURES = {
-	reminders: { parent: null, name: 'Reminders' },
-	'reminders.notice': { parent: 'reminders', name: 'Notice in Obsidian' },
-	'reminders.desktop': { parent: 'reminders', name: 'Desktop notification' },
-	'reminders.ntfy': { parent: 'reminders', name: 'ntfy' },
-	'reminders.leadTime': { parent: 'reminders', name: 'Lead time' },
-	'reminders.escalation': { parent: 'reminders', name: 'Escalation' },
-	'reminders.digest': { parent: 'reminders', name: 'Upcoming digest' },
-} as const satisfies Record<string, { parent: string | null; name: string }>;
+	view: { parent: null, name: 'Yearplan view', area: 'View' },
+	'view.ribbon': { parent: 'view', name: 'Ribbon icon', area: 'View' },
+	'view.year': { parent: 'view', name: 'Year', area: 'View' },
+	'view.quarter': { parent: 'view', name: 'Quarter', area: 'View' },
+	'view.month': { parent: 'view', name: 'Month', area: 'View' },
+	'view.week': { parent: 'view', name: 'Week', area: 'View' },
+	'view.day': { parent: 'view', name: 'Day', area: 'View' },
+	'view.periods': { parent: 'view', name: 'Periods in the sidebar', area: 'View' },
+	'view.quickCapture': { parent: 'view', name: 'Quick capture', area: 'View' },
+	taskDetails: { parent: null, name: 'Task details window', area: 'Tasks' },
+	journal: { parent: null, name: 'Journal', area: 'Journal' },
+	'journal.ribbon': { parent: 'journal', name: 'Ribbon icon', area: 'Journal' },
+	'journal.day': { parent: 'journal', name: 'Daily note', area: 'Journal' },
+	'journal.week': { parent: 'journal', name: 'Weekly note', area: 'Journal' },
+	'journal.month': { parent: 'journal', name: 'Monthly note', area: 'Journal' },
+	'journal.quarter': { parent: 'journal', name: 'Quarterly note', area: 'Journal' },
+	'journal.year': { parent: 'journal', name: 'Yearly note', area: 'Journal' },
+	'journal.carryOver': { parent: 'journal', name: 'Carry-over', area: 'Journal' },
+	'journal.carryOver.copy': { parent: 'journal.carryOver', name: 'Copy mode', area: 'Journal' },
+	'journal.templater': { parent: 'journal', name: 'Templater', area: 'Journal' },
+	reminders: { parent: null, name: 'Reminders', area: 'Reminders' },
+	'reminders.notice': { parent: 'reminders', name: 'Notice in Obsidian', area: 'Reminders' },
+	'reminders.desktop': { parent: 'reminders', name: 'Desktop notification', area: 'Reminders' },
+	'reminders.ntfy': { parent: 'reminders', name: 'ntfy', area: 'Reminders' },
+	'reminders.leadTime': { parent: 'reminders', name: 'Lead time', area: 'Reminders' },
+	'reminders.escalation': { parent: 'reminders', name: 'Escalation', area: 'Reminders' },
+	'reminders.digest': { parent: 'reminders', name: 'Upcoming digest', area: 'Reminders' },
+} as const satisfies Record<string, FeatureDef>;
 
 export type FeatureId = keyof typeof FEATURES;
 export type Features = Record<FeatureId, boolean>;
@@ -26,6 +58,34 @@ export function isFeatureOn(features: Features, id: FeatureId): boolean {
 	return features[id] !== false && (parent === null || isFeatureOn(features, parent));
 }
 
+/** One row of the Features page. `parentOn` is false when a parent is off (the row is greyed out). */
+export interface FeatureRow {
+	id: FeatureId;
+	name: string;
+	area: FeatureArea;
+	depth: number;
+	parentOn: boolean;
+}
+
+function depthOf(id: FeatureId): number {
+	const parent = FEATURES[id].parent as FeatureId | null;
+	return parent === null ? 0 : 1 + depthOf(parent);
+}
+
+/** Every feature in tree order with its depth and whether its parent is on. */
+export function featureTree(features: Features): FeatureRow[] {
+	return FEATURE_IDS.map((id) => {
+		const parent = FEATURES[id].parent as FeatureId | null;
+		return { id, name: FEATURES[id].name, area: FEATURES[id].area, depth: depthOf(id), parentOn: parent === null || isFeatureOn(features, parent) };
+	});
+}
+
+/** The tree grouped by area, in `FEATURE_AREAS` order; an area with no feature is left out. */
+export function featureGroups(features: Features): { area: FeatureArea; rows: FeatureRow[] }[] {
+	const rows = featureTree(features);
+	return FEATURE_AREAS.map((area) => ({ area, rows: rows.filter((r) => r.area === area) })).filter((g) => g.rows.length > 0);
+}
+
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /**
@@ -33,8 +93,10 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
  * here (`enabled`, `channels`, `leadTime.enabled`, `escalation.enabled`, `digest.enabled`); a switch not yet saved
  * takes its old value.
  */
-export function normalizeFeatures(saved: unknown, legacyReminders?: unknown): Features {
+export function normalizeFeatures(saved: unknown, legacyReminders?: unknown, legacyJournal?: unknown): Features {
 	const out = defaultFeatures();
+	// Carry-over used to be a mode 'show' | 'copy' | 'off'; 'off' is now the switch.
+	if (isObj(legacyJournal) && legacyJournal.carryOver === 'off') out['journal.carryOver'] = false;
 	if (isObj(legacyReminders)) {
 		const r = legacyReminders;
 		const ch = isObj(r.channels) ? r.channels : {};

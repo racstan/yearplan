@@ -1,11 +1,28 @@
 // Pure calendar maths for the yearplan view: period ranges, month and week grids, and which Tasks fall on
 // which day. No `obsidian` import: moment is passed in (weeks follow its locale).
+import { isFeatureOn, type Features } from '../features';
 import type { Moment, MomentFn } from '../journal/period';
 import type { Task } from '../tasks/task';
 
 export type ViewMode = 'year' | 'quarter' | 'month' | 'week' | 'day';
 
 export const VIEW_MODES: readonly ViewMode[] = ['year', 'quarter', 'month', 'week', 'day'];
+
+/** The mode to show: `mode` when enabled, else the next enabled one after it in `VIEW_MODES` order (wrapping); null when none. */
+export function effectiveMode(mode: ViewMode, enabled: readonly ViewMode[]): ViewMode | null {
+	if (enabled.includes(mode)) return mode;
+	const from = VIEW_MODES.indexOf(mode);
+	for (let i = 1; i <= VIEW_MODES.length; i++) {
+		const next = VIEW_MODES[(from + i) % VIEW_MODES.length];
+		if (enabled.includes(next)) return next;
+	}
+	return null;
+}
+
+/** The view modes whose switch (`view.<mode>`) is on, in `VIEW_MODES` order. */
+export function enabledModes(features: Features): ViewMode[] {
+	return VIEW_MODES.filter((m) => isFeatureOn(features, `view.${m}`));
+}
 
 export const MODE_NAMES: Record<ViewMode, string> = {
 	year: 'Year',

@@ -1,8 +1,8 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
+import { App, Platform, PluginSettingTab, Setting } from 'obsidian';
 import { inheritedFor } from './journal/config';
 import { defaultJournalSettings, normalizeJournalSettings, type CarryOverMode, type JournalSettings } from './journal/journal-settings';
 import { DEFAULT_FORMATS, PERIODS, PERIOD_NAMES, type Period } from './journal/period';
-import { defaultFeatures, isFeatureOn, normalizeFeatures, type FeatureId, type Features } from './features';
+import { defaultFeatures, featureGroups, isFeatureOn, normalizeFeatures, type FeatureId, type Features } from './features';
 import type YearplanPlugin from './main';
 import { defaultReminderSettings, normalizeReminderSettings, type ReminderSettings } from './reminders/reminder-settings';
 import { displayReminderSettings } from './reminders/reminder-settings-tab';
@@ -36,7 +36,7 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		journal: normalizeJournalSettings(saved?.journal),
 		view: normalizeViewState(saved?.view),
 		reminders: normalizeReminderSettings(saved?.reminders),
-		features: normalizeFeatures(saved?.features, saved?.reminders),
+		features: normalizeFeatures(saved?.features, saved?.reminders, saved?.journal),
 	};
 }
 
@@ -71,43 +71,73 @@ export class YearplanSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}));
 
-		this.displayJournal(containerEl);
-		displayReminderSettings(containerEl, this.plugin, () => {
-			// Redraw in place: a feature switch shows or hides its part's settings.
-			const top = containerEl.scrollTop;
-			this.display();
-			containerEl.scrollTop = top;
-		});
+		this.displayFeatures(containerEl);
+		if (isEnabled(this.plugin.settings, 'journal')) this.displayJournal(containerEl);
+		displayReminderSettings(containerEl, this.plugin, () => this.redraw());
+	}
+
+	/** Redraws the tab in place (a switch shows or hides settings), keeping the scroll position. */
+	private redraw(): void {
+		const top = this.containerEl.scrollTop;
+		this.display();
+		this.containerEl.scrollTop = top;
+	}
+
+	/** One switch per feature, grouped by area; a child is indented and greyed out while its parent is off. */
+	private displayFeatures(containerEl: HTMLElement): void {
+		const { settings } = this.plugin;
+		new Setting(containerEl).setName('Features').setDesc('Turn parts of Yearplan on or off. An off feature hides all its buttons, commands and settings and stops its work.').setHeading();
+		for (const { area, rows } of featureGroups(settings.features)) {
+			new Setting(containerEl).setName(area).setHeading().settingEl.addClass('yearplan-feature-area');
+			for (const row of rows) {
+				if (row.id === 'reminders.desktop' && !Platform.isDesktopApp) continue;
+				const setting = new Setting(containerEl).setName(row.name).addToggle((t) => {
+					t.setValue(settings.features[row.id]).setDisabled(!row.parentOn).onChange(async (v) => {
+						settings.features[row.id] = v;
+						await this.plugin.saveSettings();
+						this.plugin.applyFeatures();
+						this.redraw();
+					});
+				});
+				setting.settingEl.addClass('yearplan-feature');
+				setting.settingEl.style.setProperty('--yearplan-feature-depth', String(row.depth));
+				setting.settingEl.toggleClass('is-parent-off', !row.parentOn);
+			}
+		}
 	}
 
 	private displayJournal(containerEl: HTMLElement): void {
 		const journal = this.plugin.settings.journal;
 		new Setting(containerEl).setName('Journal').setHeading();
 
-		new Setting(containerEl)
-			.setName('Carry-over')
-			.setDesc("How earlier unfinished tasks reach today's Daily note: show them in a list without copying, copy them into the new note, or not at all.")
-			.addDropdown(dd => dd
-				.addOption('show', 'Show')
-				.addOption('copy', 'Copy into the new note')
-				.addOption('off', 'Off')
-				.setValue(journal.carryOver)
-				.onChange(async value => {
-					journal.carryOver = value as CarryOverMode;
-					await this.plugin.saveSettings();
-				}));
+		if (isEnabled(this.plugin.settings, 'journal.carryOver')) {
+			const copyOn = isEnabled(this.plugin.settings, 'journal.carryOver.copy');
+			new Setting(containerEl)
+				.setName('Carry-over')
+				.setDesc(copyOn
+					? "How earlier unfinished tasks reach today's Daily note: show them in a list without copying, or copy them into the new note."
+					: "Earlier unfinished tasks are shown in a list in today's Daily note, without copying.")
+				.addDropdown(dd => {
+					dd.addOption('show', 'Show');
+					if (copyOn) dd.addOption('copy', 'Copy into the new note');
+					dd.setValue(copyOn ? journal.carryOver : 'show').onChange(async value => {
+						journal.carryOver = value as CarryOverMode;
+						await this.plugin.saveSettings();
+					});
+				});
 
-		new Setting(containerEl)
-			.setName('Carry-over lookback')
-			.setDesc('How many days back to look for unfinished tasks in earlier Daily notes.')
-			.addText(text => text
-				.setValue(String(journal.lookbackDays))
-				.onChange(async value => {
-					const n = Number.parseInt(value, 10);
-					if (!Number.isFinite(n) || n < 0) return;
-					journal.lookbackDays = n;
-					await this.plugin.saveSettings();
-				}));
+			new Setting(containerEl)
+				.setName('Carry-over lookback')
+				.setDesc('How many days back to look for unfinished tasks in earlier Daily notes.')
+				.addText(text => text
+					.setValue(String(journal.lookbackDays))
+					.onChange(async value => {
+						const n = Number.parseInt(value, 10);
+						if (!Number.isFinite(n) || n < 0) return;
+						journal.lookbackDays = n;
+						await this.plugin.saveSettings();
+					}));
+		}
 
 		const host = this.app as unknown as {
 			plugins?: { getPlugin?: (id: string) => { settings?: unknown } | null };
@@ -115,7 +145,7 @@ export class YearplanSettingTab extends PluginSettingTab {
 		};
 		const pn = host.plugins?.getPlugin?.('periodic-notes')?.settings;
 		const core = host.internalPlugins?.getPluginById?.('daily-notes')?.instance?.options;
-		for (const period of PERIODS) this.displayPeriod(containerEl, period, pn, core);
+		for (const period of PERIODS) if (isEnabled(this.plugin.settings, `journal.${period}`)) this.displayPeriod(containerEl, period, pn, core);
 	}
 
 	private displayPeriod(containerEl: HTMLElement, period: Period, pn: unknown, core: unknown): void {

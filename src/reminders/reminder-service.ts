@@ -192,6 +192,10 @@ export class ReminderService {
 		}
 		const key = taskKey(m.task);
 		const current = this.plugin.index.store.all().find((t) => taskKey(t) === key) ?? m.task;
+		if (!this.on('taskDetails')) {
+			void this.actions.open(current, true);
+			return;
+		}
 		openTaskDetails(this.app, current, this.actions, this.s.defaultTime);
 	}
 

@@ -1,6 +1,6 @@
 // The Reminders section of the settings tab. Every change saves and asks the service to sync with ntfy soon.
-// Each part has its feature switch; a part that is off shows only its switch (reminders off: only the one switch).
-import { Notice, Platform, Setting } from 'obsidian';
+// The switches live on the Features page; a part that is off is not shown here (reminders off: nothing).
+import { Notice, Setting } from 'obsidian';
 import { isFeatureOn, type FeatureId } from '../features';
 import type YearplanPlugin from '../main';
 import { parseReminder } from '../tasks/fields';
@@ -47,19 +47,6 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 						if (set(v.trim())) await save();
 					}),
 			);
-	/** A feature switch: saving it redraws the tab, so the part's settings appear or hide. */
-	const feature = (parent: HTMLElement, id: FeatureId, name: string, desc: string): Setting =>
-		new Setting(parent)
-			.setName(name)
-			.setDesc(desc)
-			.addToggle((t) =>
-				t.setValue(features[id]).onChange(async (v) => {
-					features[id] = v;
-					await save();
-					plugin.refreshViews();
-					redraw();
-				}),
-			);
 	const time = (parent: HTMLElement, name: string, desc: string, get: () => string, set: (v: string) => void): Setting =>
 		text(parent, name, desc, get, (v) => {
 			if (!TIME.test(v)) return false;
@@ -82,9 +69,8 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 			return true;
 		});
 
-	new Setting(containerEl).setName('Reminders').setHeading();
-	feature(containerEl, 'reminders', 'Reminders', 'Reminders for tasks, in Obsidian, as desktop notifications and on your phone. Off hides every reminder control.');
 	if (!on('reminders')) return;
+	new Setting(containerEl).setName('Reminders').setHeading();
 	time(containerEl, 'Default reminder time', 'Used for reminders on a date without a time, and for lead time.', () => s.defaultTime, (v) => (s.defaultTime = v));
 	let rules = s.defaultRules.join(', ');
 	new Setting(containerEl)
@@ -109,11 +95,6 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 				new Notice('Default rules saved.');
 			}),
 		);
-
-	new Setting(containerEl).setName('Delivery').setHeading();
-	feature(containerEl, 'reminders.notice', 'Notice in Obsidian', 'Show a notice that stays until you click it.');
-	if (Platform.isDesktopApp) feature(containerEl, 'reminders.desktop', 'Desktop notification', 'Show a system notification.');
-	feature(containerEl, 'reminders.ntfy', 'ntfy', 'Send reminders to your phone through ntfy, even when Obsidian is closed.');
 
 	if (on('reminders.ntfy')) displayNtfy();
 	function displayNtfy(): void {
@@ -188,16 +169,14 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 			);
 	}
 
-	new Setting(containerEl).setName('Lead time').setHeading();
-	feature(containerEl, 'reminders.leadTime', 'Lead time', 'Remind you to start early enough, from the effort estimate and due date.');
 	if (on('reminders.leadTime')) {
+		new Setting(containerEl).setName('Lead time').setHeading();
 		number(containerEl, 'Focus hours per day', 'How many hours a day you can give to tasks.', () => s.leadTime.focusHoursPerDay, (v) => (s.leadTime.focusHoursPerDay = v), 0.25, 24);
 		number(containerEl, 'Buffer days', 'Extra days before the due date.', () => s.leadTime.bufferDays, (v) => (s.leadTime.bufferDays = Math.floor(v)), 0, 365);
 	}
 
-	new Setting(containerEl).setName('Escalation').setHeading();
-	feature(containerEl, 'reminders.escalation', 'Escalation', 'Keep reminding about overdue tasks, more often at first.');
 	if (on('reminders.escalation')) {
+		new Setting(containerEl).setName('Escalation').setHeading();
 		text(containerEl, 'Steps', 'Time between repeats after the due moment; the last step repeats. Use m, h or d.', () => formatSteps(s.escalation.steps), (v) => {
 			const steps = parseSteps(v);
 			if (!steps) return false;
@@ -208,9 +187,8 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 		number(containerEl, 'Stop after (days)', 'Stop escalating a task this many days after it became overdue.', () => s.escalation.maxDays, (v) => (s.escalation.maxDays = Math.floor(v)), 1, 365);
 	}
 
-	new Setting(containerEl).setName('Upcoming digest').setHeading();
-	feature(containerEl, 'reminders.digest', 'Upcoming digest', 'A summary of what is due or scheduled in the coming weeks.');
 	if (on('reminders.digest')) {
+		new Setting(containerEl).setName('Upcoming digest').setHeading();
 		new Setting(containerEl).setName('Frequency').addDropdown((d) =>
 			d
 				.addOption('daily', 'Daily')

@@ -18,6 +18,10 @@ export interface ViewContext {
 	reminderTime: string;
 	/** Whether the reminders feature is on; off hides every reminder control. */
 	reminders: boolean;
+	/** Whether Quick capture is on; off hides every "new task" control. */
+	quickCapture: boolean;
+	/** Whether the task details window is on; off opens a Task's note line instead. */
+	taskDetails: boolean;
 	goTo(mode: ViewMode, date: string): void;
 	/** Opens quick capture for `date` (default: the date shown), with `text` filled in. */
 	capture(date?: string, text?: string): void;

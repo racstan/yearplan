@@ -1,4 +1,5 @@
 import { Plugin } from 'obsidian';
+import type { FeatureId } from './features';
 import { TaskIndex } from './index/task-index';
 import { registerCarryOverBlock } from './journal/carry-over-block';
 import { Journal } from './journal/journal';
@@ -14,6 +15,21 @@ export default class YearplanPlugin extends Plugin {
 	/** 'HH:mm' for date-only Reminders; the view reads it through ViewHost. */
 	reminderTime = (): string => this.settings.reminders.defaultTime;
 	remindersOn = (): boolean => isEnabled(this.settings, 'reminders');
+	private viewRibbon: HTMLElement | null = null;
+	private journalRibbon: HTMLElement | null = null;
+
+	/** A command that is hidden (checkCallback answers false) while its feature is off. */
+	private featureCommand(id: string, name: string, feature: FeatureId, run: () => void | Promise<unknown>): void {
+		this.addCommand({
+			id,
+			name,
+			checkCallback: (checking) => {
+				if (!isEnabled(this.settings, feature)) return false;
+				if (!checking) void run();
+				return true;
+			},
+		});
+	}
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -43,13 +59,31 @@ export default class YearplanPlugin extends Plugin {
 		});
 		registerCarryOverBlock(this);
 		this.registerView(VIEW_TYPE_YEARPLAN, (leaf) => new YearplanView(leaf, this));
-		this.addRibbonIcon('calendar-range', 'Open Yearplan', () => void this.activateView());
-		this.addCommand({ id: 'open-view', name: 'Open Yearplan', callback: () => void this.activateView() });
-		this.addCommand({
-			id: 'quick-capture',
-			name: 'Quick capture task',
-			callback: async () => (await this.activateView())?.capture(),
-		});
+		this.featureCommand('open-view', 'Open Yearplan', 'view', () => this.activateView());
+		this.featureCommand('quick-capture', 'Quick capture task', 'view.quickCapture', async () => (await this.activateView())?.capture());
+		this.applyFeatures();
+	}
+
+	/**
+	 * Applies the feature switches now, with no reload: ribbon icons added or removed, open views redrawn (or closed
+	 * when the view is off), reminder work synced. Commands and menus read the switches themselves. Call after every
+	 * switch change.
+	 */
+	applyFeatures(): void {
+		const sync = (icon: HTMLElement | null, on: boolean, add: () => HTMLElement): HTMLElement | null => {
+			if (on && !icon) return add();
+			if (!on && icon) icon.remove();
+			return on ? icon : null;
+		};
+		this.viewRibbon = sync(this.viewRibbon, isEnabled(this.settings, 'view.ribbon'), () =>
+			this.addRibbonIcon('calendar-range', 'Open Yearplan', () => void this.activateView()),
+		);
+		this.journalRibbon = sync(this.journalRibbon, isEnabled(this.settings, 'journal.ribbon'), () =>
+			this.addRibbonIcon('calendar-days', "Open today's Daily note", () => void this.journal.openPeriodicNote('day')),
+		);
+		if (!isEnabled(this.settings, 'view')) this.app.workspace.detachLeavesOfType(VIEW_TYPE_YEARPLAN);
+		else this.refreshViews();
+		this.reminders?.resync();
 	}
 
 	/** Redraws open Yearplan views, after a feature switch changed what they show. */
@@ -61,6 +95,7 @@ export default class YearplanPlugin extends Plugin {
 
 	/** Reveals the yearplan view, opening it in a new tab when there is none. */
 	async activateView(): Promise<YearplanView | null> {
+		if (!isEnabled(this.settings, 'view')) return null;
 		const { workspace } = this.app;
 		let leaf = workspace.getLeavesOfType(VIEW_TYPE_YEARPLAN)[0];
 		if (!leaf) {
