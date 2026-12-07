@@ -5,6 +5,7 @@ import { m as moment } from '../journal/moment';
 import { formatEstimate, formatReminder } from '../tasks/fields';
 import { recurrenceToText } from '../tasks/recurrence-rule';
 import { isDone, type Task } from '../tasks/task';
+import { defaultViewState } from './view-state';
 import { showReminderMenu } from './reminder-menu';
 import { stripTimeRange } from './time-block';
 import type { TaskActions } from './task-actions';
@@ -51,6 +52,8 @@ export function openTaskDetails(app: App, task: Task, actions: TaskActions, remi
 		taskDetails: true,
 		goTo: () => {},
 		capture: () => {},
+		view: defaultViewState(),
+		patchView: () => {},
 		isFolded: () => false,
 		setFolded: () => {},
 	};

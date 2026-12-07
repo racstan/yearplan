@@ -14,4 +14,8 @@ Rules chosen per view:
 - Completed: done date (cancelled date for cancelled Tasks) within the last 30 days, newest day first.
 - Tags: a Task under several tags is listed under each and counted once.
 
-To add a view (Table, Board, ...): add the id to `TASK_VIEW_IDS`, an entry in `TASK_VIEWS`, a `tasks.<id>` feature and its settings tab listing.
+Table and Board (`kind` 'table' / 'board' on the def; `render-task-view.ts` dispatches by kind; their group is every open Task so the rail count is the open Tasks):
+- Table: `table-model.ts` (pure: `tableRows` filters, hides done Tasks unless asked, and sorts with empty cells last; `nextSort` cycles asc → desc → off) and `render-table.ts` (plain `<table>`, sticky header, filter box, Show done, row click = `openTask`). Sort column, direction and Show done are remembered in `settings.view` (`tableSort`, `tableDir`, `tableShowDone`); the filter text is not. Sorting and filtering redraw only the table, not the whole view.
+- Board: `board-model.ts` (pure: `boardColumns` by status (To do, In progress, Done = done in the last 14 days; cancelled left out) or by priority (open Tasks, Highest…Lowest, None)) and `render-board.ts` (cards with priority glyph and date chips; "Group by" switch remembered as `boardBy`). Dropping a card on another column calls `TaskActions.setStatus` (symbols ' ', '/'; 'x' goes through `complete`, so done date and recurrence work; leaving Done clears the done date) or `setPriority`; the line builders `statusLine`/`priorityLine` are in `views/line-edit.ts`. Touch screens have no HTML5 drag, so each card has a "Move to…" menu (button and right-click).
+
+To add a view: add the id to `TASK_VIEW_IDS`, an entry in `TASK_VIEWS`, a `tasks.<id>` feature and its settings tab listing.

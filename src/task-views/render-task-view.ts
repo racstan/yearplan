@@ -1,5 +1,7 @@
 // Thin DOM layer: the body of a list task view: foldable groups of Task rows, or an empty state.
 import { setIcon } from 'obsidian';
+import { renderBoard } from './render-board';
+import { renderTable } from './render-table';
 import { renderEmpty, renderTaskRow } from '../views/render-task';
 import type { ViewContext } from '../views/view-context';
 import { taskViewDef, taskViewGroups, type TaskViewGroup, type TaskViewId, type TaskViewOptions } from './task-views';
@@ -12,6 +14,9 @@ function groupLabel(ctx: ViewContext, g: TaskViewGroup): string {
 }
 
 export function renderTaskView(body: HTMLElement, ctx: ViewContext, id: TaskViewId, opts: TaskViewOptions): void {
+	const kind = taskViewDef(id).kind;
+	if (kind === 'table') return renderTable(body, ctx);
+	if (kind === 'board') return renderBoard(body, ctx);
 	const groups = taskViewGroups(id, ctx.tasks, ctx.today, opts);
 	if (groups.length === 0) {
 		renderEmpty(body, taskViewDef(id).icon, taskViewDef(id).empty);

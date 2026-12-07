@@ -5,9 +5,9 @@ import { completeTask } from '../tasks/recurrence';
 import { serializeTask } from '../tasks/serialize';
 import { withReminder } from '../reminders/quick-reminders';
 import { formatReminder } from '../tasks/fields';
-import type { Reminder, Task } from '../tasks/task';
+import type { Priority, Reminder, Task } from '../tasks/task';
 import type { Journal } from '../journal/journal';
-import { appendLine, captureLine, replaceTaskLine, timeBlockLine, type CaptureInput } from './line-edit';
+import { appendLine, captureLine, priorityLine, replaceTaskLine, statusLine, timeBlockLine, type CaptureInput } from './line-edit';
 import { movedDates } from './calendar';
 import type { TimeRange } from './time-block';
 
@@ -35,6 +35,17 @@ export class TaskActions {
 	/** Completes the Task on its own line (and adds the next occurrence when it recurs). */
 	async complete(task: Task): Promise<void> {
 		await this.rewrite(task, completeTask(task, moment().format('YYYY-MM-DD')));
+	}
+
+	/** Sets the Task's status symbol (' ', '/', 'x'); 'x' completes it the usual way (done date, next occurrence). */
+	async setStatus(task: Task, symbol: string): Promise<void> {
+		if (symbol === 'x' || symbol === 'X') await this.complete(task);
+		else await this.rewrite(task, [statusLine(task, symbol)]);
+	}
+
+	/** Rewrites the Task's priority. */
+	async setPriority(task: Task, priority: Priority): Promise<void> {
+		await this.rewrite(task, [priorityLine(task, priority)]);
 	}
 
 	/** Puts the Task on `day` at `range`: writes the time range into its text and ⏳ that day. */

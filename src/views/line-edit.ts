@@ -3,7 +3,7 @@
 import { parseEstimate } from '../tasks/fields';
 import { parseTaskLine } from '../tasks/parse';
 import { serializeTask, type TaskFormat } from '../tasks/serialize';
-import type { Task } from '../tasks/task';
+import { statusFromSymbol, type Priority, type Task } from '../tasks/task';
 import { setTimeRange, type TimeRange } from './time-block';
 
 const eolOf = (data: string) => (data.includes('\r\n') ? '\r\n' : '\n');
@@ -28,6 +28,18 @@ export function appendLine(data: string, line: string): string {
 /** The Task line with a Time block on `day`: the range at the start of its text and ⏳ set to that day. */
 export function timeBlockLine(task: Task, day: string, range: TimeRange, format: TaskFormat = 'emoji'): string {
 	return serializeTask({ ...task, description: setTimeRange(task.description, range), scheduledDate: day }, format);
+}
+
+/** The Task line with status symbol `symbol`. Leaving Done or Cancelled drops the done and cancelled dates. */
+export function statusLine(task: Task, symbol: string, format: TaskFormat = 'emoji'): string {
+	const status = statusFromSymbol(symbol);
+	const closed = status.type === 'DONE' || status.type === 'CANCELLED';
+	return serializeTask({ ...task, status, ...(closed ? {} : { doneDate: null, cancelledDate: null }) }, format);
+}
+
+/** The Task line with priority `priority`. */
+export function priorityLine(task: Task, priority: Priority, format: TaskFormat = 'emoji'): string {
+	return serializeTask({ ...task, priority }, format);
 }
 
 export interface CaptureInput {

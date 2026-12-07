@@ -55,7 +55,7 @@ describe('featureTree and featureGroups', () => {
 			'tasks.flagged',
 			'tasks.tags',
 			'tasks.review',
-			'tasks.completed',
+			'tasks.completed', 'tasks.table', 'tasks.board',
 			'taskDetails',
 		]);
 	});

@@ -1,5 +1,7 @@
 // Pure: the yearplan view's remembered state (mode, date shown, folded rail and sections).
 import { isTaskViewId, type TaskViewId } from '../task-views/task-views';
+import { isBoardGroup, type BoardGroup } from '../task-views/board-model';
+import { isTableSortKey, type SortDir, type TableSortKey } from '../task-views/table-model';
 import { VIEW_MODES, type ViewMode } from './calendar';
 
 export interface ViewState {
@@ -11,10 +13,16 @@ export interface ViewState {
 	railCollapsed: boolean;
 	/** Folded rail sections, by key; true = folded. */
 	folded: Record<string, boolean>;
+	/** Table view: sorted column (null = file order), direction, and whether done Tasks show. */
+	tableSort: TableSortKey | null;
+	tableDir: SortDir;
+	tableShowDone: boolean;
+	/** Board view: what the columns are. */
+	boardBy: BoardGroup;
 }
 
 export function defaultViewState(): ViewState {
-	return { mode: 'month', taskView: null, date: '', railCollapsed: false, folded: {} };
+	return { mode: 'month', taskView: null, date: '', railCollapsed: false, folded: {}, tableSort: null, tableDir: 'asc', tableShowDone: false, boardBy: 'status' };
 }
 
 export function normalizeViewState(saved: unknown): ViewState {
@@ -30,5 +38,9 @@ export function normalizeViewState(saved: unknown): ViewState {
 		date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : d.date,
 		railCollapsed: typeof s.railCollapsed === 'boolean' ? s.railCollapsed : d.railCollapsed,
 		folded,
+		tableSort: isTableSortKey(s.tableSort) ? s.tableSort : null,
+		tableDir: s.tableDir === 'desc' ? 'desc' : 'asc',
+		tableShowDone: typeof s.tableShowDone === 'boolean' ? s.tableShowDone : d.tableShowDone,
+		boardBy: isBoardGroup(s.boardBy) ? s.boardBy : d.boardBy,
 	};
 }

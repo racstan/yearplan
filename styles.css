@@ -1052,3 +1052,205 @@
 .is-phone .yearplan-details-row {
 	grid-template-columns: 20px 110px 1fr;
 }
+
+/* Table view */
+.yearplan-table-bar,
+.yearplan-board-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+	padding-bottom: var(--size-4-2);
+}
+
+.yearplan-table-filter {
+	flex: 1;
+	max-width: 320px;
+}
+
+.yearplan-table-showdone {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-mode-taskview:has(.yearplan-table-wrap) {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.yearplan-table-wrap {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+
+.yearplan-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-table th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--background-primary);
+	border-bottom: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+	font-weight: var(--font-semibold);
+	text-align: left;
+	white-space: nowrap;
+	padding: var(--size-4-1) var(--size-4-2);
+}
+
+.yearplan-table th.is-sortable {
+	cursor: pointer;
+	user-select: none;
+}
+
+.yearplan-table th.is-sortable:hover,
+.yearplan-table th.is-sorted {
+	color: var(--text-normal);
+}
+
+.yearplan-sort-icon {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-left: var(--size-4-1);
+}
+
+.yearplan-sort-icon .svg-icon {
+	width: 12px;
+	height: 12px;
+}
+
+.yearplan-table td {
+	padding: var(--size-4-1) var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+	vertical-align: top;
+	white-space: nowrap;
+}
+
+.yearplan-table td.yearplan-col-task {
+	white-space: normal;
+	min-width: 200px;
+}
+
+.yearplan-table-row {
+	cursor: pointer;
+}
+
+.yearplan-table-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-table-row.is-done td {
+	color: var(--text-faint);
+}
+
+.yearplan-table-row.is-done .yearplan-col-task {
+	text-decoration: line-through;
+}
+
+/* Board view */
+.yearplan-board-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-segment {
+	display: inline-flex;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	overflow: hidden;
+}
+
+.yearplan-segment-button {
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: transparent;
+	color: var(--text-muted);
+}
+
+.yearplan-segment-button.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.yearplan-board {
+	display: flex;
+	gap: var(--size-4-3);
+	align-items: flex-start;
+	overflow-x: auto;
+	padding-bottom: var(--size-4-2);
+}
+
+.yearplan-board-col {
+	flex: 0 0 260px;
+	background: var(--background-secondary);
+	border-radius: var(--radius-m);
+	padding: var(--size-4-2);
+	min-height: 120px;
+}
+
+.yearplan-board-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-1) var(--size-4-2);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+}
+
+.yearplan-board-head .yearplan-count {
+	margin-left: 0;
+}
+
+.yearplan-board-hint {
+	margin-left: auto;
+	font-weight: var(--font-normal);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+
+.yearplan-board-cards {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.yearplan-board-none {
+	color: var(--text-faint);
+	font-size: var(--font-ui-small);
+	padding: var(--size-4-2);
+}
+
+.yearplan-board-card {
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	padding: var(--size-4-2);
+	cursor: pointer;
+}
+
+.yearplan-board-card:hover {
+	border-color: var(--interactive-accent);
+}
+
+.yearplan-board-card.is-done .yearplan-task-text {
+	color: var(--text-faint);
+	text-decoration: line-through;
+}
+
+.yearplan-board-card.is-dragging {
+	opacity: 0.6;
+}
+
+.yearplan-card-more {
+	flex: 0 0 auto;
+	opacity: 0.6;
+}

@@ -147,3 +147,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## obsidian-projects
+
+https://github.com/obsidian-community/obsidian-projects (Apache License 2.0). The Table and Board views were designed with its Table and Board views in mind; no code was copied, so no file carries its copyright header. If code is ported later, the files must keep its copyright and state that they were changed, as Apache-2.0 requires.

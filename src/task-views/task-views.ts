@@ -5,11 +5,15 @@ import { addDays, diffDays } from '../tasks/dates';
 import { isDone, isOpen, type Priority, type Task } from '../tasks/task';
 import type { FeatureId } from '../features';
 
-export const TASK_VIEW_IDS = ['today', 'upcoming', 'inbox', 'inProgress', 'flagged', 'tags', 'review', 'completed'] as const;
+export const TASK_VIEW_IDS = ['today', 'upcoming', 'inbox', 'inProgress', 'flagged', 'tags', 'review', 'completed', 'table', 'board'] as const;
 export type TaskViewId = (typeof TASK_VIEW_IDS)[number];
+
+/** How a view draws: foldable groups of rows, a table, or a board. */
+export type TaskViewKind = 'list' | 'table' | 'board';
 
 export interface TaskViewDef {
 	id: TaskViewId;
+	kind: TaskViewKind;
 	name: string;
 	/** Obsidian (Lucide) icon name. */
 	icon: string;
@@ -21,14 +25,16 @@ export interface TaskViewDef {
 
 /** In rail order. */
 export const TASK_VIEWS: readonly TaskViewDef[] = [
-	{ id: 'today', name: 'Today', icon: 'sun', featureId: 'tasks.today', empty: 'Nothing due today' },
-	{ id: 'upcoming', name: 'Upcoming', icon: 'calendar-clock', featureId: 'tasks.upcoming', empty: 'Nothing coming up' },
-	{ id: 'inbox', name: 'Inbox', icon: 'inbox', featureId: 'tasks.inbox', empty: 'Every task has a date' },
-	{ id: 'inProgress', name: 'In progress', icon: 'loader', featureId: 'tasks.inProgress', empty: 'No task is in progress' },
-	{ id: 'flagged', name: 'Flagged', icon: 'flag', featureId: 'tasks.flagged', empty: 'No high-priority tasks' },
-	{ id: 'tags', name: 'Tags', icon: 'tag', featureId: 'tasks.tags', empty: 'No open task has a tag' },
-	{ id: 'review', name: 'Review', icon: 'eye', featureId: 'tasks.review', empty: 'Nothing needs attention' },
-	{ id: 'completed', name: 'Completed', icon: 'check-circle', featureId: 'tasks.completed', empty: 'Nothing completed in the last 30 days' },
+	{ id: 'today', kind: 'list', name: 'Today', icon: 'sun', featureId: 'tasks.today', empty: 'Nothing due today' },
+	{ id: 'upcoming', kind: 'list', name: 'Upcoming', icon: 'calendar-clock', featureId: 'tasks.upcoming', empty: 'Nothing coming up' },
+	{ id: 'inbox', kind: 'list', name: 'Inbox', icon: 'inbox', featureId: 'tasks.inbox', empty: 'Every task has a date' },
+	{ id: 'inProgress', kind: 'list', name: 'In progress', icon: 'loader', featureId: 'tasks.inProgress', empty: 'No task is in progress' },
+	{ id: 'flagged', kind: 'list', name: 'Flagged', icon: 'flag', featureId: 'tasks.flagged', empty: 'No high-priority tasks' },
+	{ id: 'tags', kind: 'list', name: 'Tags', icon: 'tag', featureId: 'tasks.tags', empty: 'No open task has a tag' },
+	{ id: 'review', kind: 'list', name: 'Review', icon: 'eye', featureId: 'tasks.review', empty: 'Nothing needs attention' },
+	{ id: 'completed', kind: 'list', name: 'Completed', icon: 'check-circle', featureId: 'tasks.completed', empty: 'Nothing completed in the last 30 days' },
+	{ id: 'table', kind: 'table', name: 'Table', icon: 'table', featureId: 'tasks.table', empty: 'No tasks' },
+	{ id: 'board', kind: 'board', name: 'Board', icon: 'kanban', featureId: 'tasks.board', empty: 'No tasks' },
 ];
 
 export function isTaskViewId(v: unknown): v is TaskViewId {
@@ -179,6 +185,10 @@ export function taskViewGroups(id: TaskViewId, tasks: Task[], today: string, opt
 			}
 			return nonEmpty([group('overdue', 'Overdue', overdue), group('stalled', 'Stalled', stalled), group('undated', 'Long undated', undated)]);
 		}
+		case 'table':
+		case 'board':
+			// One group of every open Task, so the rail count is the open Tasks; the table and board draw it themselves.
+			return nonEmpty([group(id, id === 'table' ? 'Table' : 'Board', open)]);
 		case 'completed': {
 			const first = addDays(today, -COMPLETED_DAYS);
 			const doneOn = (t: Task): string | null => (t.status.type === 'DONE' ? t.doneDate : t.cancelledDate);

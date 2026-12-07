@@ -180,6 +180,8 @@ export class YearplanSettingTab extends PluginSettingTab {
 		this.switch(el, 'tasks.review', 'Overdue, stalled and long undated Tasks.');
 		if (this.on('tasks.review')) days('Review stall days', 'Days after which a start date or an undated Task counts as stalled.', 'stallDays');
 		this.switch(el, 'tasks.completed', 'Tasks finished in the last 30 days.');
+		this.switch(el, 'tasks.table', 'Every Task in a sortable, filterable table.');
+		this.switch(el, 'tasks.board', 'Tasks as cards in columns by status or priority; drag a card to change it.');
 	}
 
 	private displayJournal(el: HTMLElement): void {

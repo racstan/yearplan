@@ -168,6 +168,8 @@ export class YearplanView extends ItemView {
 			taskDetails: this.on('taskDetails'),
 			goTo: (mode, date) => this.goTo(mode, date),
 			capture: (date, text) => this.capture(date, text),
+			view: this.state,
+			patchView: (patch, rerender = true) => this.update(patch, rerender),
 			isFolded: (key) => this.state.folded[key] === true,
 			setFolded: (key, folded) => {
 				if (folded) this.state.folded[key] = true;
