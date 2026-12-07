@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultReminderSettings, normalizeReminderSettings, type ReminderSettings } from '../src/reminders/reminder-settings';
-import { applyQuietHours, catchUp, reminderMoments, taskKey } from '../src/reminders/schedule';
+import { ALL_PARTS, applyQuietHours, catchUp, reminderMoments, taskKey, type ReminderParts } from '../src/reminders/schedule';
 import { parseTasksInFile } from '../src/tasks/parse';
 
 // 2026-10-12 is a Monday.
@@ -19,12 +19,12 @@ function S(over: Partial<ReminderSettings> = {}): ReminderSettings {
 	return {
 		...d,
 		quietHours: { ...d.quietHours, enabled: false },
-		digest: { ...d.digest, enabled: false },
 		...over,
 	};
 }
-const run = (tasks: ReturnType<typeof parse>, s: ReminderSettings, from: string, to: string, now = NOW) =>
-	reminderMoments(tasks, s, at(from), at(to), now);
+/** The digest is off unless a test turns it on. */
+const run = (tasks: ReturnType<typeof parse>, s: ReminderSettings, from: string, to: string, now = NOW, parts: Partial<ReminderParts> = {}) =>
+	reminderMoments(tasks, s, at(from), at(to), now, { ...ALL_PARTS, digest: false, ...parts });
 const times = (ms: { at: Date }[]) => ms.map((m) => m.at.getTime());
 
 describe('settings', () => {
@@ -107,15 +107,14 @@ describe('lead time', () => {
 		expect(m.map((x) => x.kind)).toEqual(['relative']);
 	});
 	it('can be turned off', () => {
-		const off = S({ defaultRules: [], leadTime: { enabled: false, focusHoursPerDay: 4, bufferDays: 1 } });
-		expect(run(parse('- [ ] Write 📅 2026-10-20 [estimate:: 10h]'), off, '2026-10-12', '2026-10-30')).toEqual([]);
+		expect(run(parse('- [ ] Write 📅 2026-10-20 [estimate:: 10h]'), S({ defaultRules: [] }), '2026-10-12', '2026-10-30', NOW, { leadTime: false })).toEqual([]);
 	});
 });
 
 describe('escalation', () => {
 	const tasks = parse('- [ ] Late 📅 2026-10-10');
 	it('repeats after the due moment following the steps, the last step repeating', () => {
-		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440, 720], maxPerDay: 5, maxDays: 14 } });
+		const s = S({ defaultRules: [], escalation: { steps: [1440, 720], maxPerDay: 5, maxDays: 14 } });
 		const m = run(tasks, s, '2026-10-10', '2026-10-14');
 		expect(m.every((x) => x.kind === 'escalation')).toBe(true);
 		expect(m.map((x) => x.at)).toEqual([
@@ -129,17 +128,17 @@ describe('escalation', () => {
 		expect(m[0].body).toBe('Overdue since Sat 10 Oct');
 	});
 	it('caps moments per calendar day', () => {
-		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [720], maxPerDay: 1, maxDays: 14 } });
+		const s = S({ defaultRules: [], escalation: { steps: [720], maxPerDay: 1, maxDays: 14 } });
 		const m = run(tasks, s, '2026-10-10', '2026-10-13');
 		expect(m.map((x) => x.at)).toEqual([at('2026-10-10 21:00'), at('2026-10-11 09:00'), at('2026-10-12 09:00')]);
 	});
 	it('is priority 4, then 5 after three days overdue', () => {
-		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440], maxPerDay: 3, maxDays: 14 } });
+		const s = S({ defaultRules: [], escalation: { steps: [1440], maxPerDay: 3, maxDays: 14 } });
 		const m = run(tasks, s, '2026-10-10', '2026-10-16', at('2026-10-15 10:00'));
 		expect(m.map((x) => x.priority)).toEqual([4, 4, 5, 5, 5]);
 	});
 	it('stops maxDays after the due moment', () => {
-		const s = S({ defaultRules: [], escalation: { enabled: true, steps: [1440], maxPerDay: 3, maxDays: 2 } });
+		const s = S({ defaultRules: [], escalation: { steps: [1440], maxPerDay: 3, maxDays: 2 } });
 		const m = run(tasks, s, '2026-10-10', '2026-10-20', at('2026-10-19 10:00'));
 		expect(m.map((x) => x.at)).toEqual([at('2026-10-11 09:00'), at('2026-10-12 09:00')]);
 	});
@@ -189,11 +188,12 @@ describe('quiet hours', () => {
 });
 
 describe('digest', () => {
+	const drun = (t: ReturnType<typeof parse>, s: ReminderSettings, from: string, to: string) => run(t, s, from, to, NOW, { digest: true });
 	const tasks = parse('- [ ] Write report 📅 2026-10-14', '- [ ] Call Sam ⏳ 2026-10-13', '- [ ] Far away 📅 2026-12-01', '- [x] Done 📅 2026-10-13');
 	const ds = (over: Partial<ReminderSettings['digest']> = {}) =>
-		S({ defaultRules: [], digest: { enabled: true, frequency: 'daily', time: '08:00', weekday: 1, weeksAhead: 2, ...over } });
+		S({ defaultRules: [], digest: { frequency: 'daily', time: '08:00', weekday: 1, weeksAhead: 2, ...over } });
 	it('lists open Tasks due or scheduled in the next weeks, soonest first', () => {
-		const m = run(tasks, ds(), '2026-10-12', '2026-10-13');
+		const m = drun(tasks, ds(), '2026-10-12', '2026-10-13');
 		expect(m).toHaveLength(1);
 		expect(m[0].kind).toBe('digest');
 		expect(m[0].key).toBe('digest-202610120800');
@@ -203,18 +203,18 @@ describe('digest', () => {
 		expect(m[0].priority).toBe(3);
 	});
 	it('runs every day when daily and on the weekday when weekly', () => {
-		expect(run(tasks, ds(), '2026-10-12', '2026-10-15')).toHaveLength(3);
-		const w = run([...tasks, ...parse('- [ ] Later 📅 2026-10-25')], ds({ frequency: 'weekly' }), '2026-10-11', '2026-10-20');
+		expect(drun(tasks, ds(), '2026-10-12', '2026-10-15')).toHaveLength(3);
+		const w = drun([...tasks, ...parse('- [ ] Later 📅 2026-10-25')], ds({ frequency: 'weekly' }), '2026-10-11', '2026-10-20');
 		expect(w.map((x) => x.at)).toEqual([at('2026-10-12 08:00'), at('2026-10-19 08:00')]);
 	});
 	it('is skipped when nothing is coming and when disabled', () => {
-		expect(run(parse('- [ ] Far away 📅 2026-12-01'), ds(), '2026-10-12', '2026-10-15')).toEqual([]);
-		expect(run(tasks, ds({ enabled: false }), '2026-10-12', '2026-10-15')).toEqual([]);
+		expect(drun(parse('- [ ] Far away 📅 2026-12-01'), ds(), '2026-10-12', '2026-10-15')).toEqual([]);
+		expect(run(tasks, ds(), '2026-10-12', '2026-10-15')).toEqual([]);
 	});
 	it('widens with weeksAhead and caps the list at ten lines', () => {
-		expect(run(tasks, ds({ weeksAhead: 4 }), '2026-10-12', '2026-10-13')[0].title).toBe('Upcoming: 2 tasks');
+		expect(drun(tasks, ds({ weeksAhead: 4 }), '2026-10-12', '2026-10-13')[0].title).toBe('Upcoming: 2 tasks');
 		const many = parse(...Array.from({ length: 12 }, (_, i) => `- [ ] T${i} 📅 2026-10-${String(13 + (i % 5)).padStart(2, '0')}`));
-		const body = run(many, ds(), '2026-10-12', '2026-10-13')[0].body.split('\n');
+		const body = drun(many, ds(), '2026-10-12', '2026-10-13')[0].body.split('\n');
 		expect(body).toHaveLength(11);
 		expect(body[10]).toBe('… and 2 more');
 	});

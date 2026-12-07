@@ -5,6 +5,15 @@ import type { ReminderSettings } from './reminder-settings';
 
 export type MomentKind = 'fixed' | 'relative' | 'lead' | 'escalation' | 'digest';
 
+/** Which optional kinds of Reminder are on (from the feature switches). */
+export interface ReminderParts {
+	leadTime: boolean;
+	escalation: boolean;
+	digest: boolean;
+}
+
+export const ALL_PARTS: ReminderParts = { leadTime: true, escalation: true, digest: true };
+
 export interface ReminderMoment {
 	key: string;
 	kind: MomentKind;
@@ -100,7 +109,7 @@ function relativeAt(r: Extract<Reminder, { kind: 'relative' }>, task: Task, defa
 	return base ? new Date(base.getTime() + r.offsetMinutes * MIN_MS) : null;
 }
 
-function taskMoments(task: Task, s: ReminderSettings, lo: Date, to: Date, now: Date): ReminderMoment[] {
+function taskMoments(task: Task, s: ReminderSettings, lo: Date, to: Date, now: Date, parts: ReminderParts): ReminderMoment[] {
 	const out: ReminderMoment[] = [];
 	const tk = taskKey(task);
 	const title = cleanTitle(task);
@@ -129,7 +138,7 @@ function taskMoments(task: Task, s: ReminderSettings, lo: Date, to: Date, now: D
 		push(r.kind, idx, at, dueBody(task, at), prio);
 	}
 
-	if (s.leadTime.enabled && task.estimateMinutes && task.dueDate) {
+	if (parts.leadTime && task.estimateMinutes && task.dueDate) {
 		const days = Math.ceil(task.estimateMinutes / 60 / s.leadTime.focusHoursPerDay) + s.leadTime.bufferDays;
 		const due = localAt(task.dueDate, s.defaultTime);
 		if (due) {
@@ -140,7 +149,7 @@ function taskMoments(task: Task, s: ReminderSettings, lo: Date, to: Date, now: D
 		}
 	}
 
-	if (s.escalation.enabled && task.dueDate) {
+	if (parts.escalation && task.dueDate) {
 		const due = localAt(task.dueDate, s.defaultTime);
 		if (due && due.getTime() < now.getTime()) {
 			const perDay = new Map<string, number>();
@@ -195,7 +204,6 @@ export function buildDigest(tasks: Task[], s: ReminderSettings, at: Date): Remin
 
 function digestMoments(tasks: Task[], s: ReminderSettings, lo: Date, to: Date): ReminderMoment[] {
 	const out: ReminderMoment[] = [];
-	if (!s.digest.enabled) return out;
 	const [h, m] = s.digest.time.split(':').map(Number);
 	for (let day = startOfDay(lo); day < to; day = addDaysLocal(day, 1)) {
 		if (s.digest.frequency === 'weekly' && day.getDay() !== s.digest.weekday) continue;
@@ -208,12 +216,19 @@ function digestMoments(tasks: Task[], s: ReminderSettings, lo: Date, to: Date): 
 }
 
 /** All moments with from <= at < to for open Tasks (plus the digest), sorted by time. */
-export function reminderMoments(tasks: Task[], settings: ReminderSettings, from: Date, to: Date, now: Date): ReminderMoment[] {
+export function reminderMoments(
+	tasks: Task[],
+	settings: ReminderSettings,
+	from: Date,
+	to: Date,
+	now: Date,
+	parts: ReminderParts = ALL_PARTS,
+): ReminderMoment[] {
 	// Quiet hours only move moments later, so look back a day before shifting.
 	const lo = new Date(from.getTime() - DAY_MS);
 	const raw: ReminderMoment[] = [];
-	for (const t of tasks) if (isOpen(t)) raw.push(...taskMoments(t, settings, lo, to, now));
-	raw.push(...digestMoments(tasks, settings, lo, to));
+	for (const t of tasks) if (isOpen(t)) raw.push(...taskMoments(t, settings, lo, to, now, parts));
+	if (parts.digest) raw.push(...digestMoments(tasks, settings, lo, to));
 	const seen = new Set<string>();
 	const out: ReminderMoment[] = [];
 	for (const m of raw) {

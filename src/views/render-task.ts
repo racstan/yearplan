@@ -52,9 +52,9 @@ export function renderTaskRow(parent: HTMLElement, task: Task, ctx: ViewContext,
 	if (task.scheduledDate) chip(chips, 'scheduled', 'calendar-clock', shortDate(ctx, task.scheduledDate));
 	if (task.startDate) chip(chips, 'start', 'play', `Start ${shortDate(ctx, task.startDate)}`);
 	if (task.estimateMinutes !== null) chip(chips, 'estimate', 'timer', formatEstimate(task.estimateMinutes));
-	if (task.reminders.length > 0) chip(chips, 'reminder', 'bell', String(task.reminders.length));
+	if (ctx.reminders && task.reminders.length > 0) chip(chips, 'reminder', 'bell', String(task.reminders.length));
 	if (chips.childElementCount === 0) chips.remove();
-	if (!isDone(task)) {
+	if (ctx.reminders && !isDone(task)) {
 		const bell = row.createDiv({ cls: 'clickable-icon yearplan-remind-btn', attr: { 'aria-label': 'Add reminder' } });
 		setIcon(bell, 'bell-plus');
 		bell.addEventListener('click', (e) => {

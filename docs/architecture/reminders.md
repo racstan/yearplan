@@ -2,6 +2,14 @@
 
 `src/reminders/`. Turns open Tasks from `plugin.index` into Reminder moments and delivers them through the Delivery channels: an Obsidian notice, a desktop notification (desktop app only) and ntfy. Pure modules have no `obsidian` import and are tested in `tests/reminders-*.test.ts`.
 
+## Switches
+
+Each part has a feature switch in `settings.features` (`src/features.ts`): `reminders`, and under it `reminders.notice`, `reminders.desktop`, `reminders.ntfy`, `reminders.leadTime`, `reminders.escalation`, `reminders.digest`. A child is on only while `reminders` is on. Off hides the part everywhere and stops its work:
+
+- `reminders` off: no bell button, reminder chip, reminder menu or Add reminder in the task details window; the settings show only the switch; both commands are hidden; the service neither delivers nor catches up, and the next sync cancels everything still queued on ntfy.
+- A channel off: it delivers nothing; `reminders.ntfy` off also hides the ntfy settings and the sync command and cancels the queue.
+- Lead time, escalation or digest off: the scheduler makes none of them (`ReminderParts`), its settings are hidden, and the digest command is hidden.
+
 ## Kinds of Reminder
 
 - **Fixed** `[remind:: 2026-04-08 09:00]`: that moment, never moved (also not by quiet hours: the user chose it).

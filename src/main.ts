@@ -4,7 +4,7 @@ import { registerCarryOverBlock } from './journal/carry-over-block';
 import { Journal } from './journal/journal';
 import { ReminderService } from './reminders/reminder-service';
 import { VIEW_TYPE_YEARPLAN, YearplanView } from './views/yearplan-view';
-import { DEFAULT_SETTINGS, mergeSettings, YearplanSettingTab, type YearplanSettings } from './settings';
+import { DEFAULT_SETTINGS, isEnabled, mergeSettings, YearplanSettingTab, type YearplanSettings } from './settings';
 
 export default class YearplanPlugin extends Plugin {
 	settings: YearplanSettings = { ...DEFAULT_SETTINGS };
@@ -13,6 +13,7 @@ export default class YearplanPlugin extends Plugin {
 	reminders: ReminderService | null = null;
 	/** 'HH:mm' for date-only Reminders; the view reads it through ViewHost. */
 	reminderTime = (): string => this.settings.reminders.defaultTime;
+	remindersOn = (): boolean => isEnabled(this.settings, 'reminders');
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -21,8 +22,25 @@ export default class YearplanPlugin extends Plugin {
 		this.journal.start();
 		this.reminders = new ReminderService(this.app, this);
 		await this.reminders.start();
-		this.addCommand({ id: 'send-digest', name: 'Send upcoming digest now', callback: () => void this.reminders?.sendDigestNow() });
-		this.addCommand({ id: 'sync-ntfy', name: 'Sync reminders with ntfy now', callback: () => void this.reminders?.syncNow() });
+		// Commands of a feature that is off are hidden (checkCallback answers false).
+		this.addCommand({
+			id: 'send-digest',
+			name: 'Send upcoming digest now',
+			checkCallback: (checking) => {
+				if (!isEnabled(this.settings, 'reminders.digest')) return false;
+				if (!checking) void this.reminders?.sendDigestNow();
+				return true;
+			},
+		});
+		this.addCommand({
+			id: 'sync-ntfy',
+			name: 'Sync reminders with ntfy now',
+			checkCallback: (checking) => {
+				if (!isEnabled(this.settings, 'reminders.ntfy')) return false;
+				if (!checking) void this.reminders?.syncNow();
+				return true;
+			},
+		});
 		registerCarryOverBlock(this);
 		this.registerView(VIEW_TYPE_YEARPLAN, (leaf) => new YearplanView(leaf, this));
 		this.addRibbonIcon('calendar-range', 'Open Yearplan', () => void this.activateView());
@@ -32,6 +50,13 @@ export default class YearplanPlugin extends Plugin {
 			name: 'Quick capture task',
 			callback: async () => (await this.activateView())?.capture(),
 		});
+	}
+
+	/** Redraws open Yearplan views, after a feature switch changed what they show. */
+	refreshViews(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_YEARPLAN)) {
+			if (leaf.view instanceof YearplanView) leaf.view.render();
+		}
 	}
 
 	/** Reveals the yearplan view, opening it in a new tab when there is none. */
