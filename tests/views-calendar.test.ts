@@ -1,7 +1,7 @@
 import moment from 'moment';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseTasksInFile } from '../src/tasks/parse';
-import { densityLevel, monthGrid, periodRange, periodTitle, quarterModel, stepPeriod, tasksByDay, weekDays, weekdayNames, yearModel } from '../src/views/calendar';
+import { densityLevel, monthGrid, movedDates, periodRange, periodTitle, quarterModel, stepPeriod, tasksByDay, weekDays, weekdayNames, yearModel } from '../src/views/calendar';
 
 const d = (s: string) => moment(s, 'YYYY-MM-DD');
 const tasks = parseTasksInFile(
@@ -74,5 +74,18 @@ describe('tasks per day', () => {
 			['2026-03-02', ['A', 'B']],
 			['2026-03-09', ['C']],
 		]);
+	});
+});
+
+describe('movedDates', () => {
+	const none = { scheduledDate: null, dueDate: null } as never;
+	it('moves the due date of a task that has only a due date', () => {
+		expect(movedDates({ ...none, dueDate: '2026-12-15' }, '2026-12-17')).toEqual({ scheduledDate: null, dueDate: '2026-12-17' });
+	});
+	it('moves the scheduled date and leaves the due date alone', () => {
+		expect(movedDates({ ...none, scheduledDate: '2026-12-10', dueDate: '2026-12-15' }, '2026-12-20')).toEqual({ scheduledDate: '2026-12-20', dueDate: '2026-12-15' });
+	});
+	it('schedules a task with no scheduled or due date', () => {
+		expect(movedDates(none, '2026-12-17')).toEqual({ scheduledDate: '2026-12-17', dueDate: null });
 	});
 });

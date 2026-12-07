@@ -8,6 +8,7 @@ import { formatReminder } from '../tasks/fields';
 import type { Reminder, Task } from '../tasks/task';
 import type { Journal } from '../journal/journal';
 import { appendLine, captureLine, replaceTaskLine, timeBlockLine, type CaptureInput } from './line-edit';
+import { movedDates } from './calendar';
 import type { TimeRange } from './time-block';
 
 const CHANGED = 'That task has changed in its note; nothing was done.';
@@ -41,9 +42,9 @@ export class TaskActions {
 		await this.rewrite(task, [timeBlockLine(task, day, range)]);
 	}
 
-	/** Moves the Task to another day (sets ⏳), keeping any time range. */
+	/** Moves the Task to another day: changes the date that placed it (⏳, else 📅), keeping any time range. */
 	async reschedule(task: Task, day: string): Promise<void> {
-		await this.rewrite(task, [serializeTask({ ...task, scheduledDate: day })]);
+		await this.rewrite(task, [serializeTask({ ...task, ...movedDates(task, day) })]);
 	}
 
 	/** Adds `reminder` to the Task's line as `[remind:: …]`. */

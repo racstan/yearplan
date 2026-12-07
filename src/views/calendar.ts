@@ -118,6 +118,15 @@ export function taskDay(task: Task): string | null {
 	return task.scheduledDate ?? task.dueDate;
 }
 
+/**
+ * The date fields a drag to `day` changes: the date that placed the Task where it was dragged from, by the same rule
+ * as `taskDay` (Scheduled, else Due). A Task with neither gets a Scheduled date. Other dates are left alone.
+ */
+export function movedDates(task: Task, day: string): Pick<Task, 'scheduledDate' | 'dueDate'> {
+	if (task.scheduledDate !== null || task.dueDate === null) return { scheduledDate: day, dueDate: task.dueDate };
+	return { scheduledDate: null, dueDate: day };
+}
+
 /** Tasks per day in `range`, by `taskDay`. */
 export function tasksByDay(tasks: Task[], range: DateRange): Map<string, Task[]> {
 	const out = new Map<string, Task[]>();
