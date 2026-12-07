@@ -59,6 +59,7 @@ export function openTaskDetails(app: App, task: Task, actions: TaskActions, remi
 		subtasks: false,
 		dependencies: false,
 		timeTracking: false,
+		yearHeatmap: false,
 		goTo: () => {},
 		capture: () => {},
 		view: defaultViewState(),

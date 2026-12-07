@@ -23,13 +23,17 @@ export function renderTaskView(body: HTMLElement, ctx: ViewContext, id: TaskView
 	if (kind === 'roadmap') return renderRoadmap(body, ctx);
 	if (kind === 'habits') return renderHabits(body, ctx);
 	if (kind === 'events') return events ? renderEvents(body, ctx, events) : undefined;
-	const groups = taskViewGroups(id, ctx.tasks, ctx.today, opts);
+	renderTaskGroups(body, ctx, `tv:${id}`, taskViewGroups(id, ctx.tasks, ctx.today, opts), taskViewDef(id).icon, taskViewDef(id).empty);
+}
+
+/** Foldable groups of Task rows, or an empty state. Fold state is remembered under `prefix`. */
+export function renderTaskGroups(body: HTMLElement, ctx: ViewContext, prefix: string, groups: TaskViewGroup[], emptyIcon: string, emptyText: string): void {
 	if (groups.length === 0) {
-		renderEmpty(body, taskViewDef(id).icon, taskViewDef(id).empty);
+		renderEmpty(body, emptyIcon, emptyText);
 		return;
 	}
 	for (const g of groups) {
-		const key = `tv:${id}:${g.key}`;
+		const key = `${prefix}:${g.key}`;
 		const folded = ctx.isFolded(key);
 		const sec = body.createDiv({ cls: 'yearplan-tv-group' });
 		sec.toggleClass('is-overdue', g.key === 'overdue');

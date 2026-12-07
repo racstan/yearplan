@@ -1,5 +1,6 @@
 // Year mode: 12 month cards with a Task-density heat map.
 import { densityLevel, weekdayNames, yearModel } from './calendar';
+import { renderYearHeatmap } from './render-year-heatmap';
 import { shortDate } from './render-task';
 import type { ViewContext } from './view-context';
 
@@ -7,6 +8,7 @@ export function renderYear(el: HTMLElement, ctx: ViewContext): void {
 	const year = Number(ctx.date.slice(0, 4));
 	const months = yearModel(ctx.m, year, ctx.tasks);
 	const names = weekdayNames(ctx.m).map((n) => n.slice(0, 1));
+	if (ctx.yearHeatmap) renderYearHeatmap(el, ctx);
 	const grid = el.createDiv({ cls: 'yearplan-year-grid' });
 	for (const month of months) {
 		const card = grid.createDiv({ cls: 'yearplan-month-card' });

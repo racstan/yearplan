@@ -14,7 +14,7 @@ export interface SettingsTabDef {
 
 export const SETTINGS_TABS: readonly SettingsTabDef[] = [
 	{ id: 'general', name: 'General', features: ['view', 'view.ribbon', 'view.quickCapture', 'view.quickCapture.naturalDates', 'taskDetails', 'postpone', 'subtasks', 'dependencies', 'timeTracking'] },
-	{ id: 'views', name: 'Views', features: ['view.year', 'view.quarter', 'view.month', 'view.week', 'view.day', 'view.periods'] },
+	{ id: 'views', name: 'Views', features: ['view.year', 'view.quarter', 'view.month', 'view.week', 'view.day', 'view.periods', 'view.miniCalendar', 'view.yearHeatmap', 'view.customPeriods'] },
 	{
 		id: 'tasks',
 		name: 'Task views',

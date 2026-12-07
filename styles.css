@@ -1793,3 +1793,170 @@
 	color: var(--color-green);
 
 }
+
+/* Mini calendar (sidebar) */
+.yearplan-minical-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-1);
+	margin-bottom: var(--size-4-1);
+}
+
+.yearplan-minical-title {
+	flex: 1;
+	text-align: center;
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	cursor: pointer;
+}
+
+.yearplan-minical-grid {
+	display: grid;
+	grid-template-columns: 1.6em repeat(7, 1fr);
+	gap: 1px;
+	text-align: center;
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.yearplan-minical-head-cell {
+	color: var(--text-faint);
+}
+
+.yearplan-minical-wk {
+	color: var(--text-faint);
+	cursor: pointer;
+	align-self: center;
+	border-radius: var(--radius-s);
+}
+
+.yearplan-minical-wk:hover {
+	color: var(--text-accent);
+}
+
+.yearplan-minical-wk.yearplan-minical-head-cell {
+	cursor: default;
+}
+
+.yearplan-minical-day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.1em;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.yearplan-minical-day:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-minical-day.is-outside {
+	color: var(--text-faint);
+}
+
+.yearplan-minical-day.is-today {
+	box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
+	font-weight: var(--font-bold);
+}
+
+.yearplan-minical-day.is-selected {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.yearplan-minical-dots {
+	display: flex;
+	gap: 2px;
+	height: 4px;
+}
+
+.yearplan-minical-dot {
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: var(--text-muted);
+}
+
+.yearplan-minical-day.is-selected .yearplan-minical-dot {
+	background: var(--text-on-accent);
+}
+
+.yearplan-minical-dots.is-overdue .yearplan-minical-dot {
+	background: var(--text-error);
+}
+
+/* Year heatmap */
+.yearplan-yearheat {
+	margin-bottom: var(--size-4-4);
+	padding: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+}
+
+.yearplan-yearheat-head {
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+}
+
+.yearplan-yearheat-title {
+	font-weight: var(--font-semibold);
+}
+
+.yearplan-yearheat-inner {
+	width: max-content;
+}
+
+.yearplan-yearheat-months,
+.yearplan-yearheat-grid {
+	display: grid;
+	grid-auto-columns: 12px;
+	column-gap: 3px;
+}
+
+.yearplan-yearheat-months {
+	height: 1.4em;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.yearplan-yearheat-months span {
+	grid-row: 1;
+	white-space: nowrap;
+}
+
+.yearplan-yearheat-grid {
+	grid-template-rows: repeat(7, 12px);
+	grid-auto-flow: column;
+	row-gap: 3px;
+}
+
+.yearplan-yearheat-cell {
+	border-radius: 2px;
+	background: var(--background-modifier-border);
+	cursor: pointer;
+}
+
+.yearplan-yearheat-cell.is-blank {
+	background: transparent;
+	cursor: default;
+}
+
+.yearplan-yearheat-1 { background: color-mix(in srgb, var(--interactive-accent) 30%, transparent); }
+.yearplan-yearheat-2 { background: color-mix(in srgb, var(--interactive-accent) 55%, transparent); }
+.yearplan-yearheat-3 { background: color-mix(in srgb, var(--interactive-accent) 80%, transparent); }
+.yearplan-yearheat-4 { background: var(--interactive-accent); }
+
+.yearplan-yearheat-cell.is-today {
+	outline: 2px solid var(--text-normal);
+	outline-offset: -1px;
+}
+
+.yearplan-icon-button.is-disabled {
+	opacity: 0.35;
+	pointer-events: none;
+}

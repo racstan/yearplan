@@ -114,3 +114,15 @@ _Avoid_: Start/stop timer, track
 **Spent time**:
 The total minutes clocked on a Task, kept as `[spent:: 1h30m]` on its line.
 _Avoid_: Actual time, logged time
+
+**Mini calendar**:
+The small month calendar in the sidebar: week numbers, a dot under days that have open Tasks; a day opens Day mode, a week number Week mode.
+_Avoid_: Date picker
+
+**Year heatmap**:
+The grid above the month cards in Year mode: one cell per day of the year, shaded by how many Tasks were done that day.
+_Avoid_: Contribution graph, activity chart
+
+**Custom period**:
+A period you define yourself (for example a two-week "Sprint" starting on a date), numbered from its first instance ("Sprint 23"); it can repeat end to end.
+_Avoid_: Sprint (that is one example), iteration, cycle

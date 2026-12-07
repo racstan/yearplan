@@ -11,6 +11,7 @@ import { SETTINGS_TABS, normalizeSettingsTab, type SettingsTabId } from './setti
 import { featureSwitch } from './settings-ui';
 import { defaultTaskViewOptions, normalizeTaskViewOptions, type TaskViewOptions } from './task-views/task-views';
 import { VIEW_MODES, MODE_NAMES } from './views/calendar';
+import { MAX_PERIOD_LENGTH, normalizeCustomPeriods, type CustomPeriodDef } from './views/custom-periods';
 import { defaultViewState, normalizeViewState, type ViewState } from './views/view-state';
 
 export interface YearplanSettings {
@@ -25,6 +26,8 @@ export interface YearplanSettings {
 	features: Features;
 	/** Options of the task views (Upcoming days, Review stall days). */
 	taskViews: TaskViewOptions;
+	/** Custom periods (sprints) shown in the sidebar while the Custom periods switch is on. */
+	customPeriods: CustomPeriodDef[];
 	/** The settings tab last shown. */
 	settingsTab: SettingsTabId;
 }
@@ -36,6 +39,7 @@ export const DEFAULT_SETTINGS: YearplanSettings = {
 	features: defaultFeatures(),
 	view: defaultViewState(),
 	taskViews: defaultTaskViewOptions(),
+	customPeriods: [],
 	settingsTab: 'general',
 };
 
@@ -48,6 +52,7 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		view: normalizeViewState(saved?.view),
 		reminders: normalizeReminderSettings(saved?.reminders),
 		taskViews: normalizeTaskViewOptions(saved?.taskViews),
+		customPeriods: normalizeCustomPeriods(saved?.customPeriods),
 		features: normalizeFeatures(saved?.features, saved?.reminders, saved?.journal),
 	};
 }
@@ -153,6 +158,49 @@ export class YearplanSettingTab extends PluginSettingTab {
 		}
 		for (const mode of VIEW_MODES) this.switch(el, `view.${mode}`, `Show the ${MODE_NAMES[mode]} view.`);
 		this.switch(el, 'view.periods', 'List periods in the sidebar.');
+		this.switch(el, 'view.miniCalendar', 'A month calendar in the sidebar with week numbers and a dot under days that have tasks.');
+		this.switch(el, 'view.yearHeatmap', 'In the Year view, a heatmap of the tasks you finished each day.');
+		this.switch(el, 'view.customPeriods', 'Your own periods, like two-week sprints, listed in the sidebar with their tasks.');
+		if (this.on('view.customPeriods')) this.displayCustomPeriods(el);
+	}
+
+	private displayCustomPeriods(el: HTMLElement): void {
+		const list = this.plugin.settings.customPeriods;
+		const save = async () => {
+			await this.plugin.saveSettings();
+			this.plugin.refreshViews();
+		};
+		for (const def of list) {
+			new Setting(el)
+				.setName(def.name)
+				.setDesc(`From ${def.start}, ${def.lengthDays} days${def.repeat ? ', repeating' : ''}`)
+				.addExtraButton((b) => b.setIcon('trash').setTooltip('Remove').onClick(async () => {
+					list.splice(list.indexOf(def), 1);
+					await save();
+					this.redraw();
+				}));
+		}
+		const draft = { name: '', start: localDay(new Date()), length: '14', repeat: true };
+		const status = { el: null as HTMLElement | null };
+		const add = new Setting(el)
+			.setName('Add a custom period')
+			.setDesc('A name, the first start date (year-month-day) and the length in days. A repeating period starts again when each one ends.')
+			.addText((t) => t.setPlaceholder('Sprint').onChange((v) => (draft.name = v)))
+			.addText((t) => t.setPlaceholder('2026-01-05').setValue(draft.start).onChange((v) => (draft.start = v.trim())))
+			.addText((t) => t.setPlaceholder('Days').setValue(draft.length).onChange((v) => (draft.length = v.trim())))
+			.addToggle((t) => t.setValue(draft.repeat).setTooltip('Repeat').onChange((v) => (draft.repeat = v)))
+			.addButton((b) => b.setButtonText('Add').setCta().onClick(async () => {
+				const next = normalizeCustomPeriods([...list, { name: draft.name, start: draft.start, lengthDays: Number(draft.length), repeat: draft.repeat }]);
+				if (next.length !== list.length + 1) {
+					status.el?.setText(`Needs a new name, a real date and 1 to ${MAX_PERIOD_LENGTH} days.`);
+					status.el?.addClass('mod-warning');
+					return;
+				}
+				list.push(next[next.length - 1]);
+				await save();
+				this.redraw();
+			}));
+		status.el = add.descEl.createDiv();
 	}
 
 	private displayTasks(el: HTMLElement): void {

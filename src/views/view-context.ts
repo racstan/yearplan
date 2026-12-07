@@ -33,6 +33,8 @@ export interface ViewContext {
 	dependencies: boolean;
 	/** Whether time tracking is on. */
 	timeTracking: boolean;
+	/** Whether the Year heatmap is on. */
+	yearHeatmap: boolean;
 	goTo(mode: ViewMode, date: string): void;
 	/** Opens quick capture for `date` (default: the date shown), with `text` filled in. */
 	capture(date?: string, text?: string): void;

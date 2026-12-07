@@ -179,3 +179,7 @@ https://github.com/kewisch/ical.js (Mozilla Public License 2.0). Used unmodified
 
 
 https://github.com/wanasit/chrono (MIT License, Copyright (c) 2014 Wanasit Tanakitrungruang). Used unmodified as a library dependency (npm `chrono-node`, bundled into `main.js`) by the natural-language dates of Quick capture (`src/tasks/natural-dates.ts`); none of its files are copied or changed in this repository.
+
+## obsidian-calendar-plugin and heatmap-calendar-obsidian
+
+https://github.com/liamcain/obsidian-calendar-ui (obsidian-calendar-plugin, MIT License) and https://github.com/Richardsl/heatmap-calendar-obsidian (Apache License 2.0). The Mini calendar and the Year heatmap were designed with these in mind (week numbers and dots under busy days; week columns, month labels and level buckets). No code was copied, so no file carries their copyright header. If code is ported later, the files must keep their copyright (and for Apache-2.0 state that they were changed).

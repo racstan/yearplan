@@ -9,6 +9,10 @@ export interface ViewState {
 	mode: ViewMode;
 	/** The task view shown instead of the period mode, or null. */
 	taskView: TaskViewId | null;
+	/** The custom period instance shown instead of the period mode, or null. */
+	customPeriod: { name: string; index: number } | null;
+	/** Month the mini calendar shows ('YYYY-MM-DD', first of the month); '' follows the date shown. */
+	miniMonth: string;
 	/** 'YYYY-MM-DD' shown last; '' means today. */
 	date: string;
 	railCollapsed: boolean;
@@ -26,7 +30,7 @@ export interface ViewState {
 }
 
 export function defaultViewState(): ViewState {
-	return { mode: 'month', taskView: null, date: '', railCollapsed: false, folded: {}, tableSort: null, tableDir: 'asc', tableShowDone: false, boardBy: 'status', roadmapScale: 'Week', roadmapBy: 'note' };
+	return { mode: 'month', taskView: null, customPeriod: null, miniMonth: '', date: '', railCollapsed: false, folded: {}, tableSort: null, tableDir: 'asc', tableShowDone: false, boardBy: 'status', roadmapScale: 'Week', roadmapBy: 'note' };
 }
 
 export function normalizeViewState(saved: unknown): ViewState {
@@ -39,6 +43,8 @@ export function normalizeViewState(saved: unknown): ViewState {
 	return {
 		mode: VIEW_MODES.includes(s.mode as ViewMode) ? (s.mode as ViewMode) : d.mode,
 		taskView: isTaskViewId(s.taskView) ? s.taskView : null,
+		customPeriod: s.customPeriod && typeof s.customPeriod.name === 'string' && Number.isInteger(s.customPeriod.index) ? { name: s.customPeriod.name, index: s.customPeriod.index } : null,
+		miniMonth: typeof s.miniMonth === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.miniMonth) ? s.miniMonth : '',
 		date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : d.date,
 		railCollapsed: typeof s.railCollapsed === 'boolean' ? s.railCollapsed : d.railCollapsed,
 		folded,
