@@ -28,7 +28,7 @@ const PRIORITY_NAMES: Record<Task['priority'], string> = {
 
 /** Ctrl/Cmd+click opens the note at the Task's line; any other click or tap opens the task details window. */
 export function openTask(task: Task, ctx: ViewContext, e?: MouseEvent): void {
-	if (e && (e.ctrlKey || e.metaKey)) void ctx.actions.open(task, true);
+	if ((e && (e.ctrlKey || e.metaKey)) || !ctx.taskDetails) void ctx.actions.open(task, true);
 	else new TaskDetailsModal(task, ctx).open();
 }
 
@@ -47,6 +47,8 @@ export function openTaskDetails(app: App, task: Task, actions: TaskActions, remi
 		app,
 		reminderTime,
 		reminders,
+		quickCapture: false,
+		taskDetails: true,
 		goTo: () => {},
 		capture: () => {},
 		isFolded: () => false,

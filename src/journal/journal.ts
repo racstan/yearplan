@@ -7,7 +7,8 @@ import { dateFromPath, foldersOf, linkTarget, notePath } from './note-path';
 import { parentDate, parentPeriods, nextPeriod, PERIODS, PERIOD_NAMES, previousPeriod, startOfPeriod, type Moment, type Period } from './period';
 import { defaultTemplate, renderTemplate } from './template';
 import { runTemplater } from './templater';
-import type { JournalSettings } from './journal-settings';
+import { effectiveCarryOver, type JournalSettings } from './journal-settings';
+import { isFeatureOn, type FeatureId, type Features } from '../features';
 import type { TaskIndex } from '../index/task-index';
 
 export interface OpenOptions {
@@ -18,7 +19,7 @@ export interface OpenOptions {
 }
 
 interface JournalHost extends Plugin {
-	settings: { journal: JournalSettings };
+	settings: { journal: JournalSettings; features: Features };
 	index: TaskIndex;
 }
 
@@ -38,21 +39,36 @@ export class Journal {
 			this.plugin.addCommand({
 				id: `open-${period}`,
 				name: `Open ${names[period]}`,
-				callback: () => void this.openPeriodicNote(period),
+				checkCallback: (checking) => {
+					if (!this.featureOn(`journal.${period}`)) return false;
+					if (!checking) void this.openPeriodicNote(period);
+					return true;
+				},
 			});
 		}
 		this.plugin.addCommand({ id: 'open-previous', name: 'Open previous periodic note', checkCallback: (c) => this.navigate(c, 'prev') });
 		this.plugin.addCommand({ id: 'open-next', name: 'Open next periodic note', checkCallback: (c) => this.navigate(c, 'next') });
 		this.plugin.addCommand({ id: 'open-parent', name: 'Open parent periodic note', checkCallback: (c) => this.navigate(c, 'parent') });
-		this.plugin.addRibbonIcon('calendar-days', "Open today's Daily note", () => void this.openPeriodicNote('day'));
 	}
 
-	/** Own settings, Periodic Notes and core Daily Notes, resolved. */
+	/** A feature switch (a child is off while its parent is off). */
+	featureOn(id: FeatureId): boolean {
+		return isFeatureOn(this.plugin.settings.features, id);
+	}
+
+	/** Whether the topbar and commands may open the `period` note: the Journal and that period's switch are on. */
+	periodOn(period: Period): boolean {
+		return this.configs()[period].enabled;
+	}
+
+	/** Own settings, Periodic Notes and core Daily Notes, resolved; `enabled` also needs the period's feature switch. */
 	configs(): Record<Period, ResolvedPeriodConfig> {
 		const host = this.app as unknown as Loose;
 		const pn = host.plugins?.getPlugin?.('periodic-notes')?.settings;
 		const core = host.internalPlugins?.getPluginById?.('daily-notes')?.instance?.options;
-		return resolvePeriodConfig(this.plugin.settings.journal.periods, pn, core);
+		const out = resolvePeriodConfig(this.plugin.settings.journal.periods, pn, core);
+		for (const p of PERIODS) out[p].enabled = out[p].enabled && this.featureOn(`journal.${p}`);
+		return out;
 	}
 
 	/** The period and date a note's path stands for, if it is a Periodic note. */
@@ -113,13 +129,18 @@ export class Journal {
 			now: moment(),
 			links: this.linksFor(period, start),
 		});
-		if (period === 'day' && this.plugin.settings.journal.carryOver === 'copy' && start.isSame(moment(), 'day')) {
+		if (period === 'day' && this.carryOverMode() === 'copy' && start.isSame(moment(), 'day')) {
 			const section = carryOverCopySection(this.plugin.index.store.all(), start.format(ISO), (p) => this.dailyDate(p));
 			if (section) content = `${content.replace(/\s*$/, '')}\n\n${section}`;
 		}
 		const file = await this.app.vault.create(path, content);
-		await runTemplater(this.app, file, content);
+		if (this.featureOn('journal.templater')) await runTemplater(this.app, file, content);
 		return file;
+	}
+
+	/** 'copy' only while Carry-over and its Copy mode are on and the mode is 'copy'. */
+	carryOverMode(): 'show' | 'copy' | 'off' {
+		return effectiveCarryOver(this.plugin.settings.journal.carryOver, this.featureOn('journal.carryOver'), this.featureOn('journal.carryOver.copy'));
 	}
 
 	private async readTemplate(templatePath: string): Promise<string | null> {
@@ -153,6 +174,7 @@ export class Journal {
 	}
 
 	private navigate(checking: boolean, dir: 'prev' | 'next' | 'parent'): boolean {
+		if (!this.featureOn('journal')) return false;
 		const active = this.app.workspace.getActiveFile();
 		const here = active ? this.detect(active.path) : null;
 		if (!here) return false;

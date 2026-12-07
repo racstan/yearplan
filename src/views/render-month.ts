@@ -33,7 +33,7 @@ export function renderMonth(el: HTMLElement, ctx: ViewContext): void {
 				ctx.goTo('day', day.date);
 			});
 		}
-		cell.addEventListener('dblclick', () => ctx.capture(day.date));
+		if (ctx.quickCapture) cell.addEventListener('dblclick', () => ctx.capture(day.date));
 		dropTarget(cell, ctx, (task) => void ctx.actions.reschedule(task, day.date));
 	}
 }

@@ -79,7 +79,7 @@ export function renderTimeline(el: HTMLElement, ctx: ViewContext, days: string[]
 			const cell = allDay.createDiv({ cls: 'yearplan-timeline-allday-cell' });
 			for (const task of unscheduledFor(day, ctx.tasks)) renderTaskPill(cell, task, ctx);
 			dropTarget(cell, ctx, (task) => void ctx.actions.reschedule(task, day));
-			cell.addEventListener('dblclick', () => ctx.capture(day));
+			if (ctx.quickCapture) cell.addEventListener('dblclick', () => ctx.capture(day));
 		}
 	}
 
@@ -149,14 +149,16 @@ function renderColumn(col: HTMLElement, day: string, ctx: ViewContext, columns: 
 		if (e.target !== col) return;
 		const start = Math.max(0, Math.min(24 * 60 - 15, snapMinutes(minutesAt(col, e.clientY), 30)));
 		const menu = new Menu();
-		menu.addItem((item) =>
-			item
-				.setTitle(`New task at ${formatTimeOfDay(start)}`)
-				.setIcon('plus')
-				.onClick(() => ctx.capture(day, `${formatTimeRange({ start, end: start + DEFAULT_BLOCK_MINUTES })} `)),
-		);
+		if (ctx.quickCapture) {
+			menu.addItem((item) =>
+				item
+					.setTitle(`New task at ${formatTimeOfDay(start)}`)
+					.setIcon('plus')
+					.onClick(() => ctx.capture(day, `${formatTimeRange({ start, end: start + DEFAULT_BLOCK_MINUTES })} `)),
+			);
+		}
 		const open = unscheduledFor(day, ctx.tasks).filter((t) => !isDone(t));
-		if (open.length) menu.addSeparator();
+		if (open.length && ctx.quickCapture) menu.addSeparator();
 		for (const task of open) {
 			menu.addItem((item) =>
 				item

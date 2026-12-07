@@ -6,7 +6,8 @@ import type { Journal } from '../journal/journal';
 import { PERIOD_NAMES } from '../journal/period';
 import type { TaskIndex } from '../index/task-index';
 import { isOpen } from '../tasks/task';
-import { ISO, MODE_NAMES, periodRange, periodTitle, stepPeriod, tasksByDay, VIEW_MODES, weekDays, type ViewMode } from './calendar';
+import { isFeatureOn, type FeatureId, type Features } from '../features';
+import { effectiveMode, enabledModes, ISO, MODE_NAMES, periodRange, periodTitle, stepPeriod, tasksByDay, VIEW_MODES, weekDays, type ViewMode } from './calendar';
 import { QuickCaptureModal } from './quick-capture';
 import { renderMonth } from './render-month';
 import { renderQuarter } from './render-quarter';
@@ -19,7 +20,7 @@ import type { ViewState } from './view-state';
 export const VIEW_TYPE_YEARPLAN = 'yearplan-view';
 
 export interface ViewHost {
-	settings: { view: ViewState };
+	settings: { view: ViewState; features: Features };
 	saveSettings(): Promise<void>;
 	index: TaskIndex;
 	journal: Journal;
@@ -68,6 +69,15 @@ export class YearplanView extends ItemView {
 		return this.host.settings.view;
 	}
 
+	private on(id: FeatureId): boolean {
+		return isFeatureOn(this.host.settings.features, id);
+	}
+
+	/** The mode shown: the saved one, or the next enabled one when it is off; null when every mode is off. */
+	private get mode(): ViewMode | null {
+		return effectiveMode(this.state.mode, enabledModes(this.host.settings.features));
+	}
+
 	private get date(): string {
 		return this.state.date || moment().format(ISO);
 	}
@@ -91,7 +101,9 @@ export class YearplanView extends ItemView {
 
 	/** Opens quick capture for `date` (default: the date shown, or today in Year and Quarter modes). */
 	capture(date?: string, text = ''): void {
-		const day = date ?? (this.state.mode === 'day' || this.state.mode === 'week' ? this.date : moment().format(ISO));
+		if (!this.on('view.quickCapture')) return;
+		const mode = this.mode;
+		const day = date ?? (mode === 'day' || mode === 'week' ? this.date : moment().format(ISO));
 		new QuickCaptureModal(this.app, this.actions, day, text).open();
 	}
 
@@ -113,13 +125,17 @@ export class YearplanView extends ItemView {
 		if (rerender) this.render();
 	}
 
-	private goTo(mode: ViewMode, date: string): void {
+	/** Goes to `requested`, or to the next enabled mode when it is off. */
+	private goTo(requested: ViewMode, date: string): void {
+		const mode = effectiveMode(requested, enabledModes(this.host.settings.features));
+		if (!mode) return;
 		this.update({ mode, date: date === moment().format(ISO) ? '' : date });
 	}
 
 	private step(dir: -1 | 1): void {
-		const next = stepPeriod(moment(this.date, ISO), this.state.mode, dir).format(ISO);
-		this.goTo(this.state.mode, next);
+		const mode = this.mode;
+		if (!mode) return;
+		this.goTo(mode, stepPeriod(moment(this.date, ISO), mode, dir).format(ISO));
 	}
 
 	private context(): ViewContext {
@@ -133,6 +149,8 @@ export class YearplanView extends ItemView {
 			app: this.app,
 			reminderTime: this.host.reminderTime?.() ?? '09:00',
 			reminders: this.host.remindersOn?.() ?? false,
+			quickCapture: this.on('view.quickCapture'),
+			taskDetails: this.on('taskDetails'),
 			goTo: (mode, date) => this.goTo(mode, date),
 			capture: (date, text) => this.capture(date, text),
 			isFolded: (key) => this.state.folded[key] === true,
@@ -147,18 +165,26 @@ export class YearplanView extends ItemView {
 	render(): void {
 		const scrollTop = this.contentEl.querySelector('.yearplan-body')?.scrollTop ?? 0;
 		const timeline = this.contentEl.querySelector('.yearplan-timeline-scroll');
-		const timelineTop = timeline && this.renderedMode === this.state.mode ? timeline.scrollTop : null;
-		this.renderedMode = this.state.mode;
+		const mode = this.mode;
+		const timelineTop = timeline && this.renderedMode === mode ? timeline.scrollTop : null;
+		this.renderedMode = mode;
 		const root = this.contentEl;
 		root.empty();
 		const ctx = this.context();
 		const shell = root.createDiv({ cls: 'yearplan-shell' });
 		shell.toggleClass('is-rail-collapsed', this.state.railCollapsed);
-		this.renderRail(shell.createDiv({ cls: 'yearplan-rail' }), ctx);
+		this.renderRail(shell.createDiv({ cls: 'yearplan-rail' }), ctx, mode);
 		const main = shell.createDiv({ cls: 'yearplan-main' });
-		this.renderTopBar(main.createDiv({ cls: 'yearplan-topbar' }));
-		const body = main.createDiv({ cls: `yearplan-body yearplan-mode-${this.state.mode}` });
-		switch (this.state.mode) {
+		if (!mode) {
+			const empty = main.createDiv({ cls: 'yearplan-empty' });
+			setIcon(empty.createDiv({ cls: 'yearplan-empty-icon' }), 'calendar-off');
+			empty.createDiv({ text: 'All view modes are off' });
+			empty.createDiv({ cls: 'yearplan-muted', text: 'Turn one on under Features in the Yearplan settings.' });
+			return;
+		}
+		this.renderTopBar(main.createDiv({ cls: 'yearplan-topbar' }), mode);
+		const body = main.createDiv({ cls: `yearplan-body yearplan-mode-${mode}` });
+		switch (mode) {
 			case 'year':
 				renderYear(body, ctx);
 				break;
@@ -205,20 +231,23 @@ export class YearplanView extends ItemView {
 		if (!folded) fill(sec.createDiv({ cls: 'yearplan-rail-section-body' }));
 	}
 
-	private renderRail(rail: HTMLElement, ctx: ViewContext): void {
+	private renderRail(rail: HTMLElement, ctx: ViewContext, current: ViewMode | null): void {
 		const brand = rail.createDiv({ cls: 'yearplan-brand' });
 		setIcon(brand.createSpan({ cls: 'yearplan-brand-icon' }), 'calendar-range');
 		brand.createSpan({ cls: 'yearplan-brand-name', text: 'Yearplan' });
-		const add = rail.createEl('button', { cls: 'mod-cta yearplan-new-task' });
-		add.createSpan({ text: 'New task' });
-		setIcon(add.createSpan({ cls: 'yearplan-new-task-icon' }), 'plus');
-		add.addEventListener('click', () => this.capture());
+		if (this.on('view.quickCapture')) {
+			const add = rail.createEl('button', { cls: 'mod-cta yearplan-new-task' });
+			add.createSpan({ text: 'New task' });
+			setIcon(add.createSpan({ cls: 'yearplan-new-task-icon' }), 'plus');
+			add.addEventListener('click', () => this.capture());
+		}
 
+		if (!this.on('view.periods')) return;
 		this.section(rail, 'section:periods', 'Periods', (el) => {
 			const date = moment(this.date, ISO);
-			for (const mode of VIEW_MODES) {
+			for (const mode of enabledModes(this.host.settings.features)) {
 				const row = el.createDiv({ cls: 'yearplan-nav-row', attr: { role: 'button', tabindex: '0' } });
-				row.toggleClass('is-active', mode === this.state.mode);
+				row.toggleClass('is-active', mode === current);
 				setIcon(row.createSpan({ cls: 'yearplan-nav-icon' }), MODE_ICONS[mode]);
 				row.createSpan({ cls: 'yearplan-nav-label', text: MODE_NAMES[mode] });
 				const range = periodRange(date, mode);
@@ -229,7 +258,7 @@ export class YearplanView extends ItemView {
 		});
 	}
 
-	private renderTopBar(bar: HTMLElement): void {
+	private renderTopBar(bar: HTMLElement, current: ViewMode): void {
 		const icon = (parent: HTMLElement, name: string, label: string, onClick: () => void) => {
 			const b = parent.createDiv({ cls: 'clickable-icon yearplan-icon-button', attr: { 'aria-label': label, role: 'button', tabindex: '0' } });
 			setIcon(b, name);
@@ -242,20 +271,22 @@ export class YearplanView extends ItemView {
 		const nav = bar.createDiv({ cls: 'yearplan-nav' });
 		icon(nav, 'chevron-left', 'Previous', () => this.step(-1));
 		const today = nav.createEl('button', { cls: 'yearplan-today', text: 'Today' });
-		today.addEventListener('click', () => this.goTo(this.state.mode, moment().format(ISO)));
+		today.addEventListener('click', () => this.goTo(current, moment().format(ISO)));
 		icon(nav, 'chevron-right', 'Next', () => this.step(1));
-		bar.createDiv({ cls: 'yearplan-period-title', text: periodTitle(moment(this.date, ISO), this.state.mode) });
+		bar.createDiv({ cls: 'yearplan-period-title', text: periodTitle(moment(this.date, ISO), current) });
 		bar.createDiv({ cls: 'yearplan-spacer' });
 
 		const seg = bar.createDiv({ cls: 'yearplan-segmented', attr: { role: 'tablist' } });
-		for (const mode of VIEW_MODES) {
-			const b = seg.createEl('button', { cls: 'yearplan-segment', text: MODE_NAMES[mode], attr: { role: 'tab', 'aria-selected': String(mode === this.state.mode) } });
-			b.toggleClass('is-active', mode === this.state.mode);
+		for (const mode of enabledModes(this.host.settings.features)) {
+			const b = seg.createEl('button', { cls: 'yearplan-segment', text: MODE_NAMES[mode], attr: { role: 'tab', 'aria-selected': String(mode === current) } });
+			b.toggleClass('is-active', mode === current);
 			b.addEventListener('click', () => this.goTo(mode, this.date));
 		}
-		icon(bar, 'notebook-pen', `Open the ${PERIOD_NAMES[this.state.mode]} note`, () => {
-			void this.host.journal.openPeriodicNote(this.state.mode, moment(this.date, ISO), { newLeaf: true });
-		});
+		if (this.on('journal') && this.on(`journal.${current}`)) {
+			icon(bar, 'notebook-pen', `Open the ${PERIOD_NAMES[current]} note`, () => {
+				void this.host.journal.openPeriodicNote(current, moment(this.date, ISO), { newLeaf: true });
+			});
+		}
 	}
 
 	private onKey(e: KeyboardEvent): void {
@@ -265,9 +296,9 @@ export class YearplanView extends ItemView {
 		const n = Number.parseInt(e.key, 10);
 		if (e.key === 'ArrowLeft') this.step(-1);
 		else if (e.key === 'ArrowRight') this.step(1);
-		else if (e.key === 't' || e.key === 'T') this.goTo(this.state.mode, moment().format(ISO));
-		else if (e.key === 'n' || e.key === 'N') this.capture();
-		else if (n >= 1 && n <= 5) this.goTo(VIEW_MODES[n - 1], this.date);
+		else if (e.key === 't' || e.key === 'T') this.goTo(this.mode ?? this.state.mode, moment().format(ISO));
+		else if ((e.key === 'n' || e.key === 'N') && this.on('view.quickCapture')) this.capture();
+		else if (n >= 1 && n <= 5 && enabledModes(this.host.settings.features).includes(VIEW_MODES[n - 1])) this.goTo(VIEW_MODES[n - 1], this.date);
 		else return;
 		e.preventDefault();
 	}

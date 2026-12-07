@@ -130,7 +130,7 @@ export function renderEmpty(parent: HTMLElement, icon: string, text: string, ctx
 	const el = parent.createDiv({ cls: 'yearplan-empty' });
 	setIcon(el.createDiv({ cls: 'yearplan-empty-icon' }), icon);
 	el.createDiv({ text });
-	if (ctx) {
+	if (ctx?.quickCapture) {
 		const btn = el.createEl('button', { cls: 'yearplan-text-button', text: 'New task' });
 		btn.addEventListener('click', () => ctx.capture(date));
 	}

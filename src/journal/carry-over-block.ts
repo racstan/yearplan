@@ -7,9 +7,10 @@ import { carryOverTasks, groupByNote } from './carry-over';
 import type { Journal } from './journal';
 import type { TaskIndex } from '../index/task-index';
 import type { JournalSettings } from './journal-settings';
+import type { Features } from '../features';
 
 interface Host extends Plugin {
-	settings: { journal: JournalSettings };
+	settings: { journal: JournalSettings; features: Features };
 	index: TaskIndex;
 	journal: Journal;
 }
@@ -53,7 +54,8 @@ class CarryOverBlock extends MarkdownRenderChild {
 		el.empty();
 		el.addClass('yearplan-carryover');
 		const today = moment().format('YYYY-MM-DD');
-		const mode = this.plugin.settings.journal.carryOver;
+		const mode = this.plugin.journal.carryOverMode();
+		if (mode === 'off') return;
 		const noteDate = this.plugin.journal.dailyDate(this.sourcePath);
 		if (mode !== 'show' || noteDate !== today) {
 			if (mode === 'show') el.createDiv({ cls: 'yearplan-carryover-muted', text: "Carry-over is shown in today's Daily note only." });
