@@ -42,12 +42,17 @@ export function openTask(task: Task, ctx: ViewContext, e?: MouseEvent): void {
  * known Tasks (for subtask progress, blockers and clocking).
  */
 export function openTaskDetails(app: App, task: Task, actions: TaskActions, reminderTime: string, reminders = true, extra: Partial<ViewContext> = {}): void {
+	new TaskDetailsModal(task, standaloneContext(app, actions, reminderTime, reminders, { tasks: [task], ...extra })).open();
+}
+
+/** A ViewContext for places outside the yearplan view (Reminder notice, query blocks): every switch off unless `extra` sets it. */
+export function standaloneContext(app: App, actions: TaskActions, reminderTime: string, reminders: boolean, extra: Partial<ViewContext> = {}): ViewContext {
 	const today = moment().format('YYYY-MM-DD');
-	const ctx: ViewContext = {
+	return {
 		m: moment,
 		today,
 		date: today,
-		tasks: [task],
+		tasks: [],
 		actions,
 		app,
 		reminderTime,
@@ -59,6 +64,7 @@ export function openTaskDetails(app: App, task: Task, actions: TaskActions, remi
 		subtasks: false,
 		dependencies: false,
 		timeTracking: false,
+		pinned: false,
 		yearHeatmap: false,
 		goTo: () => {},
 		capture: () => {},
@@ -68,7 +74,6 @@ export function openTaskDetails(app: App, task: Task, actions: TaskActions, remi
 		setFolded: () => {},
 		...extra,
 	};
-	new TaskDetailsModal(task, ctx).open();
 }
 
 export class TaskDetailsModal extends Modal {
@@ -154,6 +159,13 @@ export class TaskDetailsModal extends Modal {
 			const clock = buttons.createEl('button', { text: clocked ? 'Clock out' : 'Clock in' });
 			clock.addEventListener('click', () => {
 				void ctx.actions.clock(task, !clocked, runningTasks(ctx.tasks));
+				this.close();
+			});
+		}
+		if (!isDone(task) && ctx.pinned) {
+			const pin = buttons.createEl('button', { text: task.pinned ? 'Unpin' : 'Pin' });
+			pin.addEventListener('click', () => {
+				void ctx.actions.pin(task, !task.pinned);
 				this.close();
 			});
 		}

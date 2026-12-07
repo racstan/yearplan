@@ -126,3 +126,15 @@ _Avoid_: Contribution graph, activity chart
 **Custom period**:
 A period you define yourself (for example a two-week "Sprint" starting on a date), numbered from its first instance ("Sprint 23"); it can repeat end to end.
 _Avoid_: Sprint (that is one example), iteration, cycle
+
+**Query block**:
+A code block marked `yearplan` in any note that shows a live list of Tasks from a few lines of query (filters, sort, group, limit).
+_Avoid_: Dataview block, Tasks block
+
+**Pinned**:
+A Task marked with `[pinned:: true]`; open pinned Tasks are listed in the Pinned section of the sidebar.
+_Avoid_: Starred, favourite
+
+**Saved filter**:
+A named query text, kept in the settings and shown in the sidebar with its Task count; same language as a Query block.
+_Avoid_: Smart list, saved search

@@ -50,6 +50,7 @@ const ESTIMATE_RES = [inlineField('estimate', NON_CLOSING)];
 const SPENT_RES = [inlineField('spent', NON_CLOSING)];
 const CLOCK_RES = [inlineField('clock', '\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}')];
 const REMIND_RES = [inlineField('remind', NON_CLOSING)];
+const PINNED_RES = [inlineField('pinned', 'true')];
 const GOAL_RES = [inlineField('goal', GOAL_VALUE)];
 
 interface State {
@@ -120,6 +121,7 @@ export function parseTaskLine(line: string, location: ParseLocation): Task | nul
 		spentMinutes: null,
 		reminders: [],
 		goal: null,
+		pinned: false,
 		originalMarkdown: line,
 	};
 
@@ -202,6 +204,12 @@ export function parseTaskLine(line: string, location: ParseLocation): Task | nul
 			once('clock', CLOCK_RES, (v) => {
 				if (!isValidClock(v)) return false;
 				task.clockStart = v;
+				return true;
+			}),
+		);
+		hits.push(
+			once('pinned', PINNED_RES, () => {
+				task.pinned = true;
 				return true;
 			}),
 		);

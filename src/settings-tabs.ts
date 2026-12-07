@@ -18,7 +18,7 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
 	{
 		id: 'tasks',
 		name: 'Task views',
-		features: ['tasks', 'tasks.today', 'tasks.upcoming', 'tasks.inbox', 'tasks.inProgress', 'tasks.flagged', 'tasks.tags', 'tasks.review', 'tasks.completed', 'tasks.table', 'tasks.board', 'tasks.roadmap', 'tasks.habits', 'tasks.events'],
+		features: ['tasks', 'tasks.today', 'tasks.upcoming', 'tasks.inbox', 'tasks.inProgress', 'tasks.flagged', 'tasks.tags', 'tasks.review', 'tasks.completed', 'tasks.table', 'tasks.board', 'tasks.roadmap', 'tasks.habits', 'tasks.events', 'tasks.pinned', 'tasks.savedFilters', 'queryBlocks'],
 	},
 	{
 		id: 'journal',

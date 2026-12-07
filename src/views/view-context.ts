@@ -33,6 +33,10 @@ export interface ViewContext {
 	dependencies: boolean;
 	/** Whether time tracking is on. */
 	timeTracking: boolean;
+	/** Whether Pinned tasks are on (Pin and Unpin in the menus). */
+	pinned: boolean;
+	/** Saves a query text as a Saved filter (asks for a name); only set while Saved filters are on. */
+	saveFilter?: (query: string) => void;
 	/** Whether the Year heatmap is on. */
 	yearHeatmap: boolean;
 	goTo(mode: ViewMode, date: string): void;

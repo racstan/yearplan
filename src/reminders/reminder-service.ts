@@ -202,6 +202,7 @@ export class ReminderService {
 			subtasks: this.on('subtasks'),
 			dependencies: this.on('dependencies'),
 			timeTracking: this.on('timeTracking'),
+			pinned: this.on('tasks.pinned'),
 		});
 	}
 

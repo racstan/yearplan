@@ -55,8 +55,8 @@ describe('featureTree and featureGroups', () => {
 			'tasks.flagged',
 			'tasks.tags',
 			'tasks.review',
-			'tasks.completed', 'tasks.table', 'tasks.board', 'tasks.roadmap', 'tasks.habits', 'tasks.events',
-			'taskDetails', 'postpone', 'subtasks', 'dependencies', 'timeTracking',
+			'tasks.completed', 'tasks.table', 'tasks.board', 'tasks.roadmap', 'tasks.habits', 'tasks.events', 'tasks.pinned', 'tasks.savedFilters',
+			'taskDetails', 'postpone', 'subtasks', 'dependencies', 'timeTracking', 'queryBlocks',
 		]);
 	});
 });

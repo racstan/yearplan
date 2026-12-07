@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
+import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import { localDay } from './events/events-model';
 import { inheritedFor } from './journal/config';
 import { defaultJournalSettings, normalizeJournalSettings, type JournalSettings } from './journal/journal-settings';
@@ -9,6 +9,8 @@ import { defaultReminderSettings, normalizeReminderSettings, type ReminderSettin
 import { displayReminderSettings } from './reminders/reminder-settings-tab';
 import { SETTINGS_TABS, normalizeSettingsTab, type SettingsTabId } from './settings-tabs';
 import { featureSwitch } from './settings-ui';
+import { parseQuery } from './query/query';
+import { normalizeSavedFilters, type SavedFilter } from './query/saved-filters';
 import { defaultTaskViewOptions, normalizeTaskViewOptions, type TaskViewOptions } from './task-views/task-views';
 import { VIEW_MODES, MODE_NAMES } from './views/calendar';
 import { MAX_PERIOD_LENGTH, normalizeCustomPeriods, type CustomPeriodDef } from './views/custom-periods';
@@ -28,6 +30,8 @@ export interface YearplanSettings {
 	taskViews: TaskViewOptions;
 	/** Custom periods (sprints) shown in the sidebar while the Custom periods switch is on. */
 	customPeriods: CustomPeriodDef[];
+	/** Saved filters (named query texts) shown in the sidebar while the Saved filters switch is on. */
+	savedFilters: SavedFilter[];
 	/** The settings tab last shown. */
 	settingsTab: SettingsTabId;
 }
@@ -40,6 +44,7 @@ export const DEFAULT_SETTINGS: YearplanSettings = {
 	view: defaultViewState(),
 	taskViews: defaultTaskViewOptions(),
 	customPeriods: [],
+	savedFilters: [],
 	settingsTab: 'general',
 };
 
@@ -53,6 +58,7 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		reminders: normalizeReminderSettings(saved?.reminders),
 		taskViews: normalizeTaskViewOptions(saved?.taskViews),
 		customPeriods: normalizeCustomPeriods(saved?.customPeriods),
+		savedFilters: normalizeSavedFilters(saved?.savedFilters),
 		features: normalizeFeatures(saved?.features, saved?.reminders, saved?.journal),
 	};
 }
@@ -240,6 +246,64 @@ export class YearplanSettingTab extends PluginSettingTab {
 		this.switch(el, 'tasks.habits', 'Recurring Tasks as habits, with streaks and a heatmap of the last 26 weeks.');
 		this.switch(el, 'tasks.events', 'Events from calendar links (.ics), listed by day. Read only when the view opens or you press Refresh.');
 		if (this.on('tasks.events')) this.displayEvents(el, days);
+		this.switch(el, 'tasks.pinned', 'A Pinned section in the sidebar with the tasks you pinned, and Pin in the task window and menu.');
+		this.switch(el, 'tasks.savedFilters', 'Your own named queries in the sidebar, each with its task count.');
+		if (this.on('tasks.savedFilters')) this.displaySavedFilters(el);
+		this.switch(el, 'queryBlocks', 'A code block marked yearplan in any note shows a live list of tasks from a query.');
+	}
+
+	private displaySavedFilters(el: HTMLElement): void {
+		const list = this.plugin.settings.savedFilters;
+		const view = this.plugin.settings.view;
+		const save = async () => {
+			await this.plugin.saveSettings();
+			this.plugin.refreshViews();
+		};
+		const taken = (name: string, except?: SavedFilter) => list.some((f) => f !== except && f.name.toLowerCase() === name.toLowerCase());
+		for (const f of list) {
+			const box = el.createDiv({ cls: 'yearplan-filter-edit' });
+			new Setting(box)
+				.addText((t) => t.setPlaceholder('Name').setValue(f.name).onChange(async (v) => {
+					const name = v.trim();
+					if (!name || taken(name, f)) return;
+					if (view.savedFilter === f.name) view.savedFilter = name;
+					f.name = name;
+					await save();
+				}))
+				.addExtraButton((b) => b.setIcon('trash').setTooltip('Remove').onClick(async () => {
+					list.splice(list.indexOf(f), 1);
+					await save();
+					this.redraw();
+				}));
+			const errors = box.createDiv({ cls: 'yearplan-filter-errors mod-warning' });
+			const showErrors = (text: string) => errors.setText(parseQuery(text).errors.join('\n'));
+			new Setting(box)
+				.setClass('yearplan-filter-query')
+				.addTextArea((t) => {
+					t.setPlaceholder('not done\ndue before tomorrow\nsort by due').setValue(f.query).onChange(async (v) => {
+						f.query = v;
+						showErrors(v);
+						await save();
+					});
+					t.inputEl.rows = 4;
+				});
+			showErrors(f.query);
+		}
+		const draft = { name: '' };
+		new Setting(el)
+			.setName('Add a saved filter')
+			.setDesc('A name; write its query after adding. Same language as a yearplan code block.')
+			.addText((t) => t.setPlaceholder('Name').onChange((v) => (draft.name = v)))
+			.addButton((b) => b.setButtonText('Add').setCta().onClick(async () => {
+				const name = draft.name.trim();
+				if (!name || taken(name)) {
+					new Notice('Needs a new, non-empty name.');
+					return;
+				}
+				list.push({ name, query: 'not done' });
+				await save();
+				this.redraw();
+			}));
 	}
 
 	private displayEvents(el: HTMLElement, days: (name: string, desc: string, key: keyof TaskViewOptions) => Setting): void {

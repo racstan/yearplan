@@ -4,6 +4,7 @@ import type { FeatureId } from './features';
 import { TaskIndex } from './index/task-index';
 import { registerCarryOverBlock } from './journal/carry-over-block';
 import { Journal } from './journal/journal';
+import { registerQueryBlock } from './query/query-block';
 import { ReminderService } from './reminders/reminder-service';
 import { TASK_VIEWS } from './task-views/task-views';
 import { TimeStatus } from './views/time-status';
@@ -20,6 +21,8 @@ export default class YearplanPlugin extends Plugin {
 	reminderTime = (): string => this.settings.reminders.defaultTime;
 	remindersOn = (): boolean => isEnabled(this.settings, 'reminders');
 	timeStatus = new TimeStatus(this);
+	/** Redraw callbacks of open ```yearplan blocks; `applyFeatures` calls them. */
+	queryBlocks = new Set<() => void>();
 	private viewRibbon: HTMLElement | null = null;
 	private journalRibbon: HTMLElement | null = null;
 
@@ -63,6 +66,7 @@ export default class YearplanPlugin extends Plugin {
 			},
 		});
 		registerCarryOverBlock(this);
+		registerQueryBlock(this);
 		this.registerView(VIEW_TYPE_YEARPLAN, (leaf) => new YearplanView(leaf, this));
 		this.featureCommand('open-view', 'Open Yearplan', 'view', () => this.activateView());
 		this.featureCommand('clock-out', 'Clock out of the running task', 'timeTracking', () => this.timeStatus.clockOut());
@@ -112,6 +116,7 @@ export default class YearplanPlugin extends Plugin {
 		else this.refreshViews();
 		this.reminders?.resync();
 		this.timeStatus.sync();
+		for (const redraw of this.queryBlocks) redraw();
 	}
 
 	/** Redraws open Yearplan views, after a feature switch changed what they show. */

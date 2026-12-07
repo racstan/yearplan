@@ -1960,3 +1960,55 @@
 	opacity: 0.35;
 	pointer-events: none;
 }
+
+/* Query blocks, Pinned, Saved filters */
+.yearplan-query-block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+}
+
+.yearplan-query-errors,
+.yearplan-filter-errors {
+	white-space: pre-line;
+	color: var(--text-muted);
+	background: var(--background-modifier-error);
+	border-radius: var(--radius-s);
+	padding: var(--size-4-1) var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+}
+
+.yearplan-filter-errors:empty {
+	display: none;
+}
+
+.yearplan-query-count {
+	font-size: var(--font-ui-smaller);
+}
+
+.yearplan-filter-query .setting-item-control,
+.yearplan-filter-query textarea {
+	width: 100%;
+}
+
+.yearplan-filter-query textarea {
+	font-family: var(--font-monospace);
+}
+
+.yearplan-filter-edit {
+	margin-bottom: var(--size-4-3);
+}
+
+.yearplan-filter-preview {
+	white-space: pre-wrap;
+	color: var(--text-muted);
+	background: var(--background-secondary);
+	border-radius: var(--radius-s);
+	padding: var(--size-4-2);
+}
+
+.yearplan-pinned-row .yearplan-nav-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

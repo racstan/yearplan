@@ -52,6 +52,8 @@ export interface Task extends TaskLocation {
 	/** Total minutes tracked (`[spent:: 1h30m]`), or null. */
 	spentMinutes: number | null;
 	goal: string | null;
+	/** Pinned (`[pinned:: true]`): listed in the Pinned section of the sidebar. */
+	pinned: boolean;
 	/** The line as read; '' for tasks built in code. */
 	originalMarkdown: string;
 }

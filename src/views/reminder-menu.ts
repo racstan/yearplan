@@ -28,12 +28,16 @@ function addPostponeItems(menu: Menu, task: Task, ctx: ViewContext): void {
 
 /** Whether the row menu has anything to offer. */
 export function hasTaskMenu(ctx: ViewContext): boolean {
-	return ctx.reminders || ctx.postpone;
+	return ctx.reminders || ctx.postpone || ctx.pinned;
 }
 
 export function showReminderMenu(task: Task, ctx: ViewContext, at: MouseEvent): void {
 	if (!hasTaskMenu(ctx)) return;
 	const menu = new Menu();
+	if (ctx.pinned) {
+		menu.addItem((item) => item.setTitle(task.pinned ? 'Unpin' : 'Pin').setIcon(task.pinned ? 'pin-off' : 'pin').onClick(() => void ctx.actions.pin(task, !task.pinned)));
+		if (ctx.postpone || ctx.reminders) menu.addSeparator();
+	}
 	if (ctx.postpone) addPostponeItems(menu, task, ctx);
 	if (ctx.postpone && ctx.reminders) menu.addSeparator();
 	for (const q of ctx.reminders ? quickReminders(task, new Date(), ctx.reminderTime) : []) {

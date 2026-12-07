@@ -85,6 +85,11 @@ export class TaskActions {
 		await this.rewrite(task, [postponeLine(task, by, moment().format('YYYY-MM-DD'), moment)]);
 	}
 
+	/** Pins or unpins the Task (`[pinned:: true]` on its line). */
+	async pin(task: Task, on: boolean): Promise<void> {
+		await this.rewrite(task, [serializeTask({ ...task, pinned: on })]);
+	}
+
 	/** Clocks the Task in or out. Clocking in clocks out every other Task that is running (`all` = the known Tasks). */
 	async clock(task: Task, on: boolean, all: readonly Task[] = []): Promise<void> {
 		const now = new Date();

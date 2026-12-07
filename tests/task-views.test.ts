@@ -11,7 +11,7 @@ function task(p: Partial<Task> & { symbol?: string } = {}): Task {
 		path: 'a.md', lineNumber: n++, sectionHeading: null, indentation: '', listMarker: '-', status: statusFromSymbol(symbol),
 		description: `task ${n}`, priority: 'none', createdDate: null, startDate: null, scheduledDate: null, dueDate: null,
 		doneDate: null, cancelledDate: null, recurrence: null, id: '', dependsOn: [], blockLink: null, tags: [],
-		estimateMinutes: null, clockStart: null, spentMinutes: null, reminders: [], goal: null, originalMarkdown: '', ...rest,
+		estimateMinutes: null, clockStart: null, spentMinutes: null, reminders: [], goal: null, pinned: false, originalMarkdown: '', ...rest,
 	};
 }
 

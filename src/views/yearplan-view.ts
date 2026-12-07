@@ -9,7 +9,11 @@ import { isOpen } from '../tasks/task';
 import type { EventsHub } from '../events/calendar-links';
 import type { EventsEnv } from '../events/render-events';
 import { eventsOnDay } from '../events/events-model';
-import { renderTaskView } from '../task-views/render-task-view';
+import { renderTaskGroups, renderTaskView } from '../task-views/render-task-view';
+import { countTasks, parseQuery, runQuery } from '../query/query';
+import type { SavedFilter } from '../query/saved-filters';
+import { openTask } from './task-details';
+import { SaveFilterModal } from './save-filter-modal';
 import { taskViewCount, taskViewDef, TASK_VIEWS, type TaskViewId, type TaskViewOptions } from '../task-views/task-views';
 import { isFeatureOn, type FeatureId, type Features } from '../features';
 import { effectiveMode, enabledModes, ISO, MODE_NAMES, periodRange, periodTitle, stepPeriod, tasksByDay, VIEW_MODES, weekDays, type ViewMode } from './calendar';
@@ -28,7 +32,7 @@ import type { ViewState } from './view-state';
 export const VIEW_TYPE_YEARPLAN = 'yearplan-view';
 
 export interface ViewHost {
-	settings: { view: ViewState; features: Features; taskViews: TaskViewOptions; customPeriods: CustomPeriodDef[] };
+	settings: { view: ViewState; features: Features; taskViews: TaskViewOptions; customPeriods: CustomPeriodDef[]; savedFilters: SavedFilter[] };
 	saveSettings(): Promise<void>;
 	index: TaskIndex;
 	journal: Journal;
@@ -107,13 +111,34 @@ export class YearplanView extends ItemView {
 
 	private openCustomPeriod(name: string, index: number): void {
 		if (!this.on('view.customPeriods')) return;
-		this.update({ customPeriod: { name, index }, taskView: null });
+		this.update({ customPeriod: { name, index }, taskView: null, savedFilter: null });
+	}
+
+	/** The Saved filter shown: the saved one while the switches are on and it still exists, else null. */
+	private get savedFilter(): SavedFilter | null {
+		const name = this.state.savedFilter;
+		if (!name || !this.on('tasks') || !this.on('tasks.savedFilters')) return null;
+		return this.host.settings.savedFilters.find((f) => f.name === name) ?? null;
+	}
+
+	private saveFilter(query: string): void {
+		const list = this.host.settings.savedFilters;
+		new SaveFilterModal(this.app, list, query, (f) => {
+			list.push(f);
+			void this.host.saveSettings();
+			this.openSavedFilter(f.name);
+		}).open();
+	}
+
+	private openSavedFilter(name: string): void {
+		if (!this.on('tasks') || !this.on('tasks.savedFilters')) return;
+		this.update({ savedFilter: name, taskView: null, customPeriod: null });
 	}
 
 	/** Shows task view `id` in the main area (nothing happens when it is off). */
 	openTaskView(id: TaskViewId): void {
 		if (!this.on('tasks') || !this.on(taskViewDef(id).featureId)) return;
-		this.update({ taskView: id, customPeriod: null });
+		this.update({ taskView: id, customPeriod: null, savedFilter: null });
 		if (id === 'events') this.loadEvents(false);
 	}
 
@@ -208,12 +233,12 @@ export class YearplanView extends ItemView {
 	private goTo(requested: ViewMode, date: string): void {
 		const mode = effectiveMode(requested, enabledModes(this.host.settings.features));
 		if (!mode) return;
-		this.update({ mode, taskView: null, customPeriod: null, miniMonth: '', date: date === moment().format(ISO) ? '' : date });
+		this.update({ mode, taskView: null, customPeriod: null, savedFilter: null, miniMonth: '', date: date === moment().format(ISO) ? '' : date });
 	}
 
 	private step(dir: -1 | 1): void {
 		const mode = this.mode;
-		if (!mode || this.taskView || this.customPeriod) return;
+		if (!mode || this.taskView || this.customPeriod || this.savedFilter) return;
 		this.goTo(mode, stepPeriod(moment(this.date, ISO), mode, dir).format(ISO));
 	}
 
@@ -235,6 +260,8 @@ export class YearplanView extends ItemView {
 			subtasks: this.on('subtasks'),
 			dependencies: this.on('dependencies'),
 			timeTracking: this.on('timeTracking'),
+			pinned: this.on('tasks.pinned'),
+			saveFilter: this.on('tasks.savedFilters') ? (query) => this.saveFilter(query) : undefined,
 			goTo: (mode, date) => this.goTo(mode, date),
 			capture: (date, text) => this.capture(date, text),
 			view: this.state,
@@ -254,7 +281,8 @@ export class YearplanView extends ItemView {
 		const timeline = this.contentEl.querySelector('.yearplan-timeline-scroll');
 		const taskView = this.taskView;
 		const custom = taskView ? null : this.customPeriod;
-		const mode = taskView || custom ? null : this.mode;
+		const saved = taskView || custom ? null : this.savedFilter;
+		const mode = taskView || custom || saved ? null : this.mode;
 		const timelineTop = timeline && this.renderedMode === mode ? timeline.scrollTop : null;
 		this.renderedMode = mode;
 		const root = this.contentEl;
@@ -262,7 +290,7 @@ export class YearplanView extends ItemView {
 		const ctx = this.context();
 		const shell = root.createDiv({ cls: 'yearplan-shell' });
 		shell.toggleClass('is-rail-collapsed', this.state.railCollapsed);
-		this.renderRail(shell.createDiv({ cls: 'yearplan-rail' }), ctx, mode, taskView, custom);
+		this.renderRail(shell.createDiv({ cls: 'yearplan-rail' }), ctx, mode, taskView, custom, saved);
 		const main = shell.createDiv({ cls: 'yearplan-main' });
 		if (taskView) {
 			const count = this.countOf(taskView, ctx);
@@ -278,6 +306,16 @@ export class YearplanView extends ItemView {
 			const cpBody = main.createDiv({ cls: 'yearplan-body yearplan-mode-taskview' });
 			renderCustomPeriod(cpBody, ctx, custom.inst);
 			cpBody.scrollTop = scrollTop;
+			return;
+		}
+		if (saved) {
+			const query = parseQuery(saved.query);
+			const groups = runQuery(query, ctx.tasks, ctx.today, ctx.m);
+			this.renderSavedFilterBar(main.createDiv({ cls: 'yearplan-topbar' }), saved.name, countTasks(groups));
+			const sfBody = main.createDiv({ cls: 'yearplan-body yearplan-mode-taskview' });
+			if (query.errors.length > 0) sfBody.createDiv({ cls: 'yearplan-query-errors', text: query.errors.join('\n') });
+			renderTaskGroups(sfBody, ctx, `sf:${saved.name}`, groups, 'filter', 'No task matches this filter');
+			sfBody.scrollTop = scrollTop;
 			return;
 		}
 		if (!mode) {
@@ -336,7 +374,7 @@ export class YearplanView extends ItemView {
 		if (!folded) fill(sec.createDiv({ cls: 'yearplan-rail-section-body' }));
 	}
 
-	private renderRail(rail: HTMLElement, ctx: ViewContext, current: ViewMode | null, taskView: TaskViewId | null, custom: { def: CustomPeriodDef; inst: PeriodInstance } | null): void {
+	private renderRail(rail: HTMLElement, ctx: ViewContext, current: ViewMode | null, taskView: TaskViewId | null, custom: { def: CustomPeriodDef; inst: PeriodInstance } | null, saved: SavedFilter | null): void {
 		const brand = rail.createDiv({ cls: 'yearplan-brand' });
 		setIcon(brand.createSpan({ cls: 'yearplan-brand-icon' }), 'calendar-range');
 		brand.createSpan({ cls: 'yearplan-brand-name', text: 'Yearplan' });
@@ -362,7 +400,9 @@ export class YearplanView extends ItemView {
 		if (this.on('view.periods')) this.renderPeriods(rail, ctx, current);
 		if (this.on('view.miniCalendar')) this.section(rail, 'section:miniCalendar', 'Calendar', (el) => renderMiniCalendar(el, ctx));
 		if (this.on('view.customPeriods')) this.renderCustomPeriods(rail, ctx, custom);
+		if (this.on('tasks') && this.on('tasks.pinned')) this.renderPinned(rail, ctx);
 		if (this.on('tasks')) this.renderTaskViews(rail, ctx, taskView);
+		if (this.on('tasks') && this.on('tasks.savedFilters')) this.renderSavedFilters(rail, ctx, saved);
 		if (this.on('journal')) this.renderJournal(rail);
 	}
 
@@ -390,6 +430,62 @@ export class YearplanView extends ItemView {
 				});
 			}
 		});
+	}
+
+	/** Pinned section: the open pinned Tasks (hidden when there are none); a click opens the Task. */
+	private renderPinned(rail: HTMLElement, ctx: ViewContext): void {
+		const pinned = ctx.tasks.filter((t) => t.pinned && isOpen(t));
+		if (pinned.length === 0) return;
+		this.section(rail, 'section:pinned', 'Pinned', (el) => {
+			for (const t of pinned) {
+				const row = el.createDiv({ cls: 'yearplan-nav-row yearplan-pinned-row', attr: { role: 'button', tabindex: '0' } });
+				setIcon(row.createSpan({ cls: 'yearplan-nav-icon' }), 'pin');
+				row.createSpan({ cls: 'yearplan-nav-label', text: t.description });
+				if (t.dueDate) row.createSpan({ cls: `yearplan-chip yearplan-chip-${t.dueDate < ctx.today ? 'overdue' : 'due'}`, text: ctx.m(t.dueDate, ISO).format('D MMM') });
+				row.addEventListener('click', (e) => openTask(t, ctx, e));
+				row.addEventListener('keydown', (e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault();
+						openTask(t, ctx);
+					}
+				});
+			}
+		});
+	}
+
+	/** Saved filters section: one row per filter with its count. */
+	private renderSavedFilters(rail: HTMLElement, ctx: ViewContext, selected: SavedFilter | null): void {
+		const filters = this.host.settings.savedFilters;
+		if (filters.length === 0) return;
+		this.section(rail, 'section:savedFilters', 'Saved filters', (el) => {
+			for (const f of filters) {
+				const row = el.createDiv({ cls: 'yearplan-nav-row', attr: { role: 'button', tabindex: '0' } });
+				row.toggleClass('is-active', selected?.name === f.name);
+				setIcon(row.createSpan({ cls: 'yearplan-nav-icon' }), 'filter');
+				row.createSpan({ cls: 'yearplan-nav-label', text: f.name });
+				const n = countTasks(runQuery(parseQuery(f.query), ctx.tasks, ctx.today, ctx.m));
+				if (n > 0) row.createSpan({ cls: 'yearplan-count', text: String(n) });
+				const open = () => this.openSavedFilter(f.name);
+				row.addEventListener('click', open);
+				row.addEventListener('keydown', (e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault();
+						open();
+					}
+				});
+			}
+		});
+	}
+
+	private renderSavedFilterBar(bar: HTMLElement, name: string, count: number): void {
+		const toggle = bar.createDiv({
+			cls: 'clickable-icon yearplan-icon-button',
+			attr: { 'aria-label': this.state.railCollapsed ? 'Show sidebar' : 'Hide sidebar', role: 'button', tabindex: '0' },
+		});
+		setIcon(toggle, this.state.railCollapsed ? 'panel-left-open' : 'panel-left-close');
+		toggle.addEventListener('click', () => this.update({ railCollapsed: !this.state.railCollapsed }));
+		bar.createDiv({ cls: 'yearplan-period-title', text: name });
+		bar.createSpan({ cls: 'yearplan-count yearplan-tv-total', text: String(count) });
 	}
 
 	/** Tasks section: one row per task view that is on, with its open count. */

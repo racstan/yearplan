@@ -6,6 +6,7 @@ import { checkbox, renderEmpty, shortDate } from '../views/render-task';
 import { openTask } from '../views/task-details';
 import { stripTimeRange } from '../views/time-block';
 import type { ViewContext } from '../views/view-context';
+import { tableQueryText } from '../query/saved-filters';
 import { noteName, nextSort, PRIORITY_LABELS, STATUS_LABELS, tableRows, type TableSortKey } from './table-model';
 import { taskViewDef } from './task-views';
 
@@ -30,6 +31,10 @@ export function renderTable(body: HTMLElement, ctx: ViewContext): void {
 	const box = toggle.createEl('input', { type: 'checkbox' });
 	box.checked = ctx.view.tableShowDone;
 	toggle.createSpan({ text: 'Show done' });
+	if (ctx.saveFilter) {
+		const save = bar.createEl('button', { cls: 'yearplan-text-button', text: 'Save as filter' });
+		save.addEventListener('click', () => ctx.saveFilter?.(tableQueryText(filter, ctx.view.tableSort, ctx.view.tableDir, ctx.view.tableShowDone)));
+	}
 	const holder = body.createDiv({ cls: 'yearplan-table-wrap' });
 
 	const draw = () => {
