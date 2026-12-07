@@ -23,7 +23,7 @@
 
 /* Features page in the settings tab: children are indented and greyed out while their parent is off. */
 .yearplan-feature {
-	padding-left: calc(var(--yearplan-feature-depth, 0) * var(--size-4-6));
+	margin-inline-start: calc(var(--yearplan-feature-depth, 0) * var(--size-4-6));
 }
 
 .yearplan-feature.is-parent-off {
