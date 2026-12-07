@@ -2,6 +2,7 @@ import { App, PluginSettingTab, Setting } from 'obsidian';
 import { inheritedFor } from './journal/config';
 import { defaultJournalSettings, normalizeJournalSettings, type CarryOverMode, type JournalSettings } from './journal/journal-settings';
 import { DEFAULT_FORMATS, PERIODS, PERIOD_NAMES, type Period } from './journal/period';
+import { defaultFeatures, isFeatureOn, normalizeFeatures, type FeatureId, type Features } from './features';
 import type YearplanPlugin from './main';
 import { defaultReminderSettings, normalizeReminderSettings, type ReminderSettings } from './reminders/reminder-settings';
 import { displayReminderSettings } from './reminders/reminder-settings-tab';
@@ -13,14 +14,17 @@ export interface YearplanSettings {
 	journal: JournalSettings;
 	/** The yearplan view's remembered state. */
 	view: ViewState;
-	/** Reminder rules, channels and ntfy. */
+	/** Reminder rules and ntfy. */
 	reminders: ReminderSettings;
+	/** On/off switch per feature (src/features.ts); off hides the feature and stops its work. */
+	features: Features;
 }
 
 export const DEFAULT_SETTINGS: YearplanSettings = {
 	focusYear: 0,
 	journal: defaultJournalSettings(),
 	reminders: defaultReminderSettings(),
+	features: defaultFeatures(),
 	view: defaultViewState(),
 };
 
@@ -32,7 +36,13 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		journal: normalizeJournalSettings(saved?.journal),
 		view: normalizeViewState(saved?.view),
 		reminders: normalizeReminderSettings(saved?.reminders),
+		features: normalizeFeatures(saved?.features, saved?.reminders),
 	};
+}
+
+/** Whether a feature is on (its own switch and its parents'). */
+export function isEnabled(settings: Pick<YearplanSettings, 'features'>, id: FeatureId): boolean {
+	return isFeatureOn(settings.features, id);
 }
 
 /** The Year in focus: the chosen one, or the current calendar year. */
@@ -62,7 +72,12 @@ export class YearplanSettingTab extends PluginSettingTab {
 				}));
 
 		this.displayJournal(containerEl);
-		displayReminderSettings(containerEl, this.plugin);
+		displayReminderSettings(containerEl, this.plugin, () => {
+			// Redraw in place: a feature switch shows or hides its part's settings.
+			const top = containerEl.scrollTop;
+			this.display();
+			containerEl.scrollTop = top;
+		});
 	}
 
 	private displayJournal(containerEl: HTMLElement): void {

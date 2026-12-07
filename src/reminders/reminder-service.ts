@@ -9,7 +9,8 @@ import { ntfyClientFor } from './ntfy-http';
 import { planSync, type QueueState } from './ntfy-queue';
 import type { ReminderSettings } from './reminder-settings';
 import { firedId, obsidianLink, pruneFired } from './reminder-text';
-import { buildDigest, catchUp, reminderMoments, taskKey, type ReminderMoment } from './schedule';
+import { buildDigest, catchUp, reminderMoments, taskKey, type ReminderMoment, type ReminderParts } from './schedule';
+import { isFeatureOn, type FeatureId } from '../features';
 
 export interface ReminderState {
 	/** ms of the last tick. */
@@ -70,6 +71,19 @@ export class ReminderService {
 		return this.plugin.settings.reminders;
 	}
 
+	/** A feature switch (off when reminders as a whole are off). */
+	private on(id: FeatureId): boolean {
+		return isFeatureOn(this.plugin.settings.features, id);
+	}
+
+	private parts(): ReminderParts {
+		return { leadTime: this.on('reminders.leadTime'), escalation: this.on('reminders.escalation'), digest: this.on('reminders.digest') };
+	}
+
+	private moments(from: Date, to: Date, now: Date): ReminderMoment[] {
+		return reminderMoments(this.plugin.index.store.all(), this.s, from, to, now, this.parts());
+	}
+
 	async start(): Promise<void> {
 		const data = (await this.plugin.loadData()) as { reminderState?: unknown } | null;
 		this.state = readReminderState(data?.reminderState);
@@ -93,10 +107,10 @@ export class ReminderService {
 	private runCatchUp(): void {
 		const now = new Date();
 		const s = this.s;
-		if (s.enabled) {
+		if (this.on('reminders')) {
 			const from = new Date(now.getTime() - s.catchUpHours * 3_600_000);
 			const to = new Date(now.getTime() + 1);
-			const all = reminderMoments(this.plugin.index.store.all(), s, from, to, now);
+			const all = this.moments(from, to, now);
 			const last = this.state.lastRun === null ? null : new Date(this.state.lastRun);
 			for (const m of catchUp(all, last, now, s.catchUpHours)) this.deliver(m, true);
 		}
@@ -109,9 +123,9 @@ export class ReminderService {
 		const now = new Date();
 		const from = new Date(this.lastTick + 1);
 		this.lastTick = now.getTime();
-		if (!this.s.enabled) return;
+		if (!this.on('reminders')) return;
 		let delivered = false;
-		const ms = reminderMoments(this.plugin.index.store.all(), this.s, from, new Date(now.getTime() + 1), now);
+		const ms = this.moments(from, new Date(now.getTime() + 1), now);
 		for (const m of ms) delivered = this.deliver(m, false) || delivered;
 		this.state.lastRun = now.getTime();
 		if (delivered || now.getTime() - this.lastSave > SYNC_MS) this.persist();
@@ -133,7 +147,7 @@ export class ReminderService {
 
 	private deliverLocal(m: ReminderMoment, missed: boolean): void {
 		const body = missed ? `${m.body} (missed)` : m.body;
-		if (this.s.channels.notice) this.showNotice(m, body);
+		if (this.on('reminders.notice')) this.showNotice(m, body);
 		this.showDesktop(m, body);
 	}
 
@@ -152,7 +166,7 @@ export class ReminderService {
 	}
 
 	private showDesktop(m: ReminderMoment, body: string): void {
-		if (!Platform.isDesktopApp || !this.s.channels.desktop || typeof window.Notification === 'undefined') return;
+		if (!Platform.isDesktopApp || !this.on('reminders.desktop') || typeof window.Notification === 'undefined') return;
 		const show = (): void => {
 			const n = new Notification(m.title, { body });
 			n.onclick = () => {
@@ -218,12 +232,12 @@ export class ReminderService {
 		const now = new Date();
 		await this.leaveOldTarget(now);
 		const state = this.state.ntfyQueue;
-		const on = s.enabled && s.channels.ntfy && s.ntfy.topic !== '';
+		const on = this.on('reminders.ntfy') && s.ntfy.topic !== '';
 		let publish: ReminderMoment[] = [];
 		let cancel: string[];
 		let next: QueueState;
 		if (on) {
-			const wanted = reminderMoments(this.plugin.index.store.all(), s, now, new Date(now.getTime() + s.ntfy.horizonHours * 3_600_000), now);
+			const wanted = this.moments(now, new Date(now.getTime() + s.ntfy.horizonHours * 3_600_000), now);
 			({ publish, cancel, next } = planSync(state, wanted, now, s.ntfy.horizonHours));
 		} else {
 			if (Object.keys(state).length === 0) return;
@@ -300,7 +314,7 @@ export class ReminderService {
 			return;
 		}
 		this.deliverLocal(d, false);
-		if (this.s.channels.ntfy && this.s.ntfy.topic !== '') {
+		if (this.on('reminders.ntfy') && this.s.ntfy.topic !== '') {
 			try {
 				await ntfyClientFor(this.s).publish(
 					{ sequenceId: d.key, title: d.title, message: d.body, priority: d.priority, tags: [tagFor(d)] },
@@ -316,7 +330,7 @@ export class ReminderService {
 	/** Command: syncs with ntfy now and says how it went. */
 	async syncNow(): Promise<void> {
 		const s = this.s;
-		if (!s.channels.ntfy || s.ntfy.topic === '') {
+		if (!this.on('reminders.ntfy') || s.ntfy.topic === '') {
 			new Notice('ntfy is off or has no topic. Set it up in the Yearplan settings.');
 			return;
 		}

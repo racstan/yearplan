@@ -25,6 +25,8 @@ export interface ViewHost {
 	journal: Journal;
 	/** 'HH:mm' for date-only Reminders, from the reminder settings. */
 	reminderTime?: () => string;
+	/** Whether the reminders feature is on. */
+	remindersOn?: () => boolean;
 }
 
 const MODE_ICONS: Record<ViewMode, string> = {
@@ -130,6 +132,7 @@ export class YearplanView extends ItemView {
 			actions: this.actions,
 			app: this.app,
 			reminderTime: this.host.reminderTime?.() ?? '09:00',
+			reminders: this.host.remindersOn?.() ?? false,
 			goTo: (mode, date) => this.goTo(mode, date),
 			capture: (date, text) => this.capture(date, text),
 			isFolded: (key) => this.state.folded[key] === true,

@@ -16,6 +16,8 @@ export interface ViewContext {
 	app: App;
 	/** 'HH:mm' used for date-only Reminders. */
 	reminderTime: string;
+	/** Whether the reminders feature is on; off hides every reminder control. */
+	reminders: boolean;
 	goTo(mode: ViewMode, date: string): void;
 	/** Opens quick capture for `date` (default: the date shown), with `text` filled in. */
 	capture(date?: string, text?: string): void;

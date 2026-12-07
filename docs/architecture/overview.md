@@ -3,7 +3,8 @@
 ```
 src/
   main.ts            Plugin entry: wires settings, index, views, commands.
-  settings.ts        Settings shape, defaults, settings tab.
+  settings.ts        Settings shape, defaults, settings tab; `isEnabled(settings, id)`.
+  features.ts        Pure: the feature switches (every feature can be turned off; off hides it). Add new ids here.
   tasks/             Pure: Task model, parse/serialize (Tasks emoji + Dataview formats), dates, priority,
                      recurrence. Ported from obsidian-tasks (MIT). No `obsidian` import.
   index/             TaskIndex: scans the vault, keeps tasks per file, updates on vault events,

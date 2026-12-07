@@ -6,6 +6,7 @@ import type { Task } from '../tasks/task';
 import type { ViewContext } from './view-context';
 
 export function showReminderMenu(task: Task, ctx: ViewContext, at: MouseEvent): void {
+	if (!ctx.reminders) return;
 	const menu = new Menu();
 	for (const q of quickReminders(task, new Date(), ctx.reminderTime)) {
 		menu.addItem((item) =>
@@ -44,6 +45,7 @@ export function showReminderMenu(task: Task, ctx: ViewContext, at: MouseEvent): 
 
 /** Right-click (or long press on touch) on `el` opens the Task's Reminder menu. */
 export function attachReminderMenu(el: HTMLElement, task: Task, ctx: ViewContext): void {
+	if (!ctx.reminders) return;
 	el.addEventListener('contextmenu', (e) => {
 		e.preventDefault();
 		e.stopPropagation();

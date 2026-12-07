@@ -36,7 +36,7 @@ export function openTask(task: Task, ctx: ViewContext, e?: MouseEvent): void {
  * Opens the task details window outside the yearplan view (from a Reminder notice): builds the minimal context the
  * window and the Reminder menu read. `reminderTime` is 'HH:mm'.
  */
-export function openTaskDetails(app: App, task: Task, actions: TaskActions, reminderTime: string): void {
+export function openTaskDetails(app: App, task: Task, actions: TaskActions, reminderTime: string, reminders = true): void {
 	const today = moment().format('YYYY-MM-DD');
 	const ctx: ViewContext = {
 		m: moment,
@@ -46,6 +46,7 @@ export function openTaskDetails(app: App, task: Task, actions: TaskActions, remi
 		actions,
 		app,
 		reminderTime,
+		reminders,
 		goTo: () => {},
 		capture: () => {},
 		isFolded: () => false,
@@ -88,7 +89,7 @@ export class TaskDetailsModal extends Modal {
 		row('ban', 'Cancelled', date(task.cancelledDate));
 		row('repeat', 'Recurrence', task.recurrence ? recurrenceToText(task.recurrence) : null);
 		row('timer', 'Effort estimate', task.estimateMinutes !== null ? formatEstimate(task.estimateMinutes) : null);
-		row('bell', task.reminders.length === 1 ? 'Reminder' : 'Reminders', task.reminders.map(formatReminder).join(', ') || null);
+		if (ctx.reminders) row('bell', task.reminders.length === 1 ? 'Reminder' : 'Reminders', task.reminders.map(formatReminder).join(', ') || null);
 		row('tag', 'Tags', task.tags.join(' ') || null);
 		const where = task.path.replace(/\.md$/, '') + (task.sectionHeading ? ` › ${task.sectionHeading}` : '');
 		row('file-text', 'Note', where);
@@ -101,11 +102,13 @@ export class TaskDetailsModal extends Modal {
 				void ctx.actions.complete(task);
 				this.close();
 			});
-			const remind = buttons.createEl('button', { text: 'Add reminder' });
-			remind.addEventListener('click', (e) => {
-				showReminderMenu(task, ctx, e);
-				this.close();
-			});
+			if (ctx.reminders) {
+				const remind = buttons.createEl('button', { text: 'Add reminder' });
+				remind.addEventListener('click', (e) => {
+					showReminderMenu(task, ctx, e);
+					this.close();
+				});
+			}
 		}
 		const open = buttons.createEl('button', { text: 'Open note' });
 		open.addEventListener('click', () => {
