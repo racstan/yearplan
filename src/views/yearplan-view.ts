@@ -1,9 +1,9 @@
-// Thin Obsidian adapter: the yearplan view (one ItemView) with a collapsible rail (quick capture, Periods)
-// and Year, Quarter, Month, Week and Day modes. Reads Tasks from `plugin.index`; edits go back to the Markdown.
+// Thin Obsidian adapter: the yearplan view (one ItemView) with a collapsible rail (quick capture, Periods,
+// Journal) and Year, Quarter, Month, Week and Day modes. Reads Tasks from `plugin.index`; edits go back to the Markdown.
 import { ItemView, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { m as moment } from '../journal/moment';
 import type { Journal } from '../journal/journal';
-import { PERIOD_NAMES } from '../journal/period';
+import { PERIOD_NAMES, PERIODS } from '../journal/period';
 import type { TaskIndex } from '../index/task-index';
 import { isOpen } from '../tasks/task';
 import { isFeatureOn, type FeatureId, type Features } from '../features';
@@ -28,6 +28,8 @@ export interface ViewHost {
 	reminderTime?: () => string;
 	/** Whether the reminders feature is on. */
 	remindersOn?: () => boolean;
+	/** Opens Yearplan's settings tab. */
+	openSettings?: () => void;
 }
 
 const MODE_ICONS: Record<ViewMode, string> = {
@@ -235,6 +237,18 @@ export class YearplanView extends ItemView {
 		const brand = rail.createDiv({ cls: 'yearplan-brand' });
 		setIcon(brand.createSpan({ cls: 'yearplan-brand-icon' }), 'calendar-range');
 		brand.createSpan({ cls: 'yearplan-brand-name', text: 'Yearplan' });
+		if (this.host.openSettings) {
+			const openSettings = () => this.host.openSettings?.();
+			const gear = brand.createDiv({ cls: 'clickable-icon yearplan-icon-button yearplan-settings-button', attr: { 'aria-label': 'Yearplan settings', role: 'button', tabindex: '0' } });
+			setIcon(gear, 'settings');
+			gear.addEventListener('click', () => openSettings());
+			gear.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					openSettings();
+				}
+			});
+		}
 		if (this.on('view.quickCapture')) {
 			const add = rail.createEl('button', { cls: 'mod-cta yearplan-new-task' });
 			add.createSpan({ text: 'New task' });
@@ -242,7 +256,37 @@ export class YearplanView extends ItemView {
 			add.addEventListener('click', () => this.capture());
 		}
 
-		if (!this.on('view.periods')) return;
+		if (this.on('view.periods')) this.renderPeriods(rail, ctx, current);
+		if (this.on('journal')) this.renderJournal(rail);
+	}
+
+	/** Journal section: one row per Periodic note that is on, for the period around the selected date. */
+	private renderJournal(rail: HTMLElement): void {
+		const periods = PERIODS.filter((p) => this.on(`journal.${p}`));
+		if (periods.length === 0) return;
+		this.section(rail, 'section:journal', 'Journal', (el) => {
+			const date = moment(this.date, ISO);
+			for (const period of periods) {
+				const row = el.createDiv({ cls: 'yearplan-nav-row', attr: { role: 'button', tabindex: '0' } });
+				const exists = this.app.vault.getAbstractFileByPath(this.host.journal.pathFor(period, date)) !== null;
+				row.toggleClass('is-missing', !exists);
+				setIcon(row.createSpan({ cls: 'yearplan-nav-icon' }), 'notebook-pen');
+				row.createSpan({ cls: 'yearplan-nav-label', text: `${PERIOD_NAMES[period]} note` });
+				row.createSpan({ cls: 'yearplan-nav-hint', text: periodTitle(date, period) });
+				row.setAttr('aria-label', exists ? `Open the ${PERIOD_NAMES[period]} note` : `Create the ${PERIOD_NAMES[period]} note`);
+				const open = () => void this.host.journal.openPeriodicNote(period, date, { newLeaf: true });
+				row.addEventListener('click', open);
+				row.addEventListener('keydown', (e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault();
+						open();
+					}
+				});
+			}
+		});
+	}
+
+	private renderPeriods(rail: HTMLElement, ctx: ViewContext, current: ViewMode | null): void {
 		this.section(rail, 'section:periods', 'Periods', (el) => {
 			const date = moment(this.date, ISO);
 			for (const mode of enabledModes(this.host.settings.features)) {

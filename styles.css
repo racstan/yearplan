@@ -947,6 +947,25 @@
 	height: 20px;
 }
 
+.yearplan-brand-name {
+	flex: 1;
+}
+
+.yearplan-settings-button {
+	color: var(--text-muted);
+}
+
+.yearplan-nav-hint {
+	margin-left: auto;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	white-space: nowrap;
+}
+
+.yearplan-nav-row.is-missing .yearplan-nav-label {
+	color: var(--text-muted);
+}
+
 /* Task details window */
 .yearplan-details .modal-title {
 	font-size: var(--font-ui-large);

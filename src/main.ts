@@ -64,6 +64,14 @@ export default class YearplanPlugin extends Plugin {
 		this.applyFeatures();
 	}
 
+	/** Opens Obsidian's settings on Yearplan's tab. */
+	openSettings(): void {
+		const setting = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting;
+		if (!setting) return;
+		setting.open();
+		setting.openTabById(this.manifest.id);
+	}
+
 	/**
 	 * Applies the feature switches now, with no reload: ribbon icons added or removed, open views redrawn (or closed
 	 * when the view is off), reminder work synced. Commands and menus read the switches themselves. Call after every
