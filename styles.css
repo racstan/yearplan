@@ -55,6 +55,12 @@
 
 /* ---------- yearplan view (see DESIGN.md; Obsidian variables only) ---------- */
 
+.yearplan-view,
+.yearplan-query-block {
+	--yearplan-tint: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+	--yearplan-info: var(--color-blue);
+}
+
 .yearplan-view {
 	padding: 0 !important;
 	overflow: hidden;
@@ -1971,8 +1977,9 @@
 .yearplan-query-errors,
 .yearplan-filter-errors {
 	white-space: pre-line;
-	color: var(--text-muted);
-	background: var(--background-modifier-error);
+	color: var(--text-normal);
+	background: color-mix(in srgb, var(--color-orange) 12%, transparent);
+	border-left: 3px solid var(--color-orange);
 	border-radius: var(--radius-s);
 	padding: var(--size-4-1) var(--size-4-2);
 	font-size: var(--font-ui-smaller);

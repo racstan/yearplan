@@ -32,6 +32,12 @@ export function renderTaskGroups(body: HTMLElement, ctx: ViewContext, prefix: st
 		renderEmpty(body, emptyIcon, emptyText);
 		return;
 	}
+	// One group without a name (an ungrouped query): just the rows, no heading.
+	if (groups.length === 1 && groupLabel(ctx, groups[0]) === '') {
+		const rows = body.createDiv({ cls: 'yearplan-tv-rows' });
+		for (const t of groups[0].tasks) renderTaskRow(rows, t, ctx);
+		return;
+	}
 	for (const g of groups) {
 		const key = `${prefix}:${g.key}`;
 		const folded = ctx.isFolded(key);
