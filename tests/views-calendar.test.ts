@@ -1,6 +1,7 @@
 import moment from 'moment';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseTasksInFile } from '../src/tasks/parse';
+import type { Task } from '../src/tasks/task';
 import { densityLevel, monthGrid, movedDates, periodRange, periodTitle, quarterModel, stepPeriod, tasksByDay, weekDays, weekdayNames, yearModel } from '../src/views/calendar';
 
 const d = (s: string) => moment(s, 'YYYY-MM-DD');
@@ -78,7 +79,7 @@ describe('tasks per day', () => {
 });
 
 describe('movedDates', () => {
-	const none = { scheduledDate: null, dueDate: null } as never;
+	const none = { scheduledDate: null, dueDate: null } as unknown as Task;
 	it('moves the due date of a task that has only a due date', () => {
 		expect(movedDates({ ...none, dueDate: '2026-12-15' }, '2026-12-17')).toEqual({ scheduledDate: null, dueDate: '2026-12-17' });
 	});

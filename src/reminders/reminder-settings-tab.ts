@@ -1,8 +1,9 @@
-// The Reminders section of the settings tab. Every change saves and asks the service to sync with ntfy soon.
-// The switches live on the Features page; a part that is off is not shown here (reminders off: nothing).
-import { Notice, Setting } from 'obsidian';
+// The Reminders tab of the settings page: the master switch first, then (while it is on) each part's switch directly
+// followed by its own options. Every change saves and asks the service to sync with ntfy soon.
+import { Notice, Platform, Setting } from 'obsidian';
 import { isFeatureOn, type FeatureId } from '../features';
 import type YearplanPlugin from '../main';
+import { featureSwitch } from '../settings-ui';
 import { parseReminder } from '../tasks/fields';
 import { ntfyClientFor } from './ntfy-http';
 import { formatSteps, parseSteps, randomTopic } from './reminder-text';
@@ -14,6 +15,7 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 	const s = plugin.settings.reminders;
 	const features = plugin.settings.features;
 	const on = (id: FeatureId): boolean => isFeatureOn(features, id);
+	const part = (id: FeatureId, desc: string): void => void featureSwitch(containerEl, plugin, id, desc, redraw);
 	const save = async (): Promise<void> => {
 		await plugin.saveSettings();
 		plugin.reminders?.resync();
@@ -69,13 +71,13 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 			return true;
 		});
 
+	part('reminders', 'Remind you about tasks.');
 	if (!on('reminders')) return;
-	new Setting(containerEl).setName('Reminders').setHeading();
-	time(containerEl, 'Default reminder time', 'Used for reminders on a date without a time, and for lead time.', () => s.defaultTime, (v) => (s.defaultTime = v));
+	time(containerEl, 'Default reminder time', 'For dates without a time, and for lead time.', () => s.defaultTime, (v) => (s.defaultTime = v));
 	let rules = s.defaultRules.join(', ');
 	new Setting(containerEl)
 		.setName('Default rules')
-		.setDesc('Reminders added to a task with a due date and no reminder of its own. Separate with commas.')
+		.setDesc('Added to tasks with a due date and no reminder. Separate with commas.')
 		.addText((t) =>
 			t
 				.setPlaceholder('due-1d@09:00, due@09:00')
@@ -96,17 +98,20 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 			}),
 		);
 
+	part('reminders.notice', 'Show reminders as a notice in Obsidian.');
+	if (Platform.isDesktopApp) part('reminders.desktop', 'Show reminders as a system notification.');
+
+	part('reminders.ntfy', 'Send reminders to your phone with ntfy.');
 	if (on('reminders.ntfy')) displayNtfy();
 	function displayNtfy(): void {
-		new Setting(containerEl).setName('ntfy').setHeading();
-		text(containerEl, 'Server URL', 'Use your own server, or the public one.', () => s.ntfy.server, (v) => {
+		text(containerEl, 'Server', 'Your own server, or the public one.', () => s.ntfy.server, (v) => {
 			if (!/^https?:\/\/\S+$/.test(v)) return false;
 			s.ntfy.server = v;
 			return true;
 		}, 'https://ntfy.sh');
 		new Setting(containerEl)
 			.setName('Topic')
-			.setDesc('Anyone who knows the topic can read your reminders on a public server, so make it hard to guess.')
+			.setDesc('On a public server anyone who knows it can read your reminders.')
 			.addText((t) => {
 				t.setPlaceholder('Topic name')
 					.setValue(s.ntfy.topic)
@@ -128,7 +133,7 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 			);
 		new Setting(containerEl)
 			.setName('Access token')
-			.setDesc('Only needed for a protected topic. Stored in this vault’s plugin data.')
+			.setDesc('Only for a protected topic.')
 			.addText((t) => {
 				t.inputEl.type = 'password';
 				t.setPlaceholder('Access token')
@@ -138,7 +143,7 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 						await save();
 					});
 			});
-		number(containerEl, 'Queue horizon (hours)', 'How far ahead reminders are queued on the server. Public ntfy.sh allows up to 72.', () => s.ntfy.horizonHours, (v) => (s.ntfy.horizonHours = Math.floor(v)), 1, 8760);
+		number(containerEl, 'Queue horizon (hours)', 'How far ahead reminders are queued; ntfy.sh allows 72.', () => s.ntfy.horizonHours, (v) => (s.ntfy.horizonHours = Math.floor(v)), 1, 8760);
 		new Setting(containerEl)
 			.setName('Default priority')
 			.setDesc('From 1 (lowest) to 5 (highest).')
@@ -151,7 +156,7 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 			});
 		new Setting(containerEl)
 			.setName('Send test')
-			.setDesc('Sends a test message now.')
+			.setDesc('Send a test message now.')
 			.addButton((b) =>
 				b.setButtonText('Send test').onClick(async () => {
 					try {
@@ -169,26 +174,26 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 			);
 	}
 
+	part('reminders.leadTime', 'Remind you to start early enough to finish.');
 	if (on('reminders.leadTime')) {
-		new Setting(containerEl).setName('Lead time').setHeading();
-		number(containerEl, 'Focus hours per day', 'How many hours a day you can give to tasks.', () => s.leadTime.focusHoursPerDay, (v) => (s.leadTime.focusHoursPerDay = v), 0.25, 24);
+		number(containerEl, 'Focus hours per day', 'Hours a day you can give to tasks.', () => s.leadTime.focusHoursPerDay, (v) => (s.leadTime.focusHoursPerDay = v), 0.25, 24);
 		number(containerEl, 'Buffer days', 'Extra days before the due date.', () => s.leadTime.bufferDays, (v) => (s.leadTime.bufferDays = Math.floor(v)), 0, 365);
 	}
 
+	part('reminders.escalation', 'Repeat reminders for overdue tasks.');
 	if (on('reminders.escalation')) {
-		new Setting(containerEl).setName('Escalation').setHeading();
-		text(containerEl, 'Steps', 'Time between repeats after the due moment; the last step repeats. Use m, h or d.', () => formatSteps(s.escalation.steps), (v) => {
+		text(containerEl, 'Steps', 'Time between repeats; the last step repeats. Use m, h or d.', () => formatSteps(s.escalation.steps), (v) => {
 			const steps = parseSteps(v);
 			if (!steps) return false;
 			s.escalation.steps = steps;
 			return true;
 		}, '1d, 1d, 12h, 12h, 6h');
-		number(containerEl, 'Maximum per day', 'Most escalation reminders for one task on one day.', () => s.escalation.maxPerDay, (v) => (s.escalation.maxPerDay = Math.floor(v)), 1, 48);
-		number(containerEl, 'Stop after (days)', 'Stop escalating a task this many days after it became overdue.', () => s.escalation.maxDays, (v) => (s.escalation.maxDays = Math.floor(v)), 1, 365);
+		number(containerEl, 'Maximum per day', 'Most repeats for one task in a day.', () => s.escalation.maxPerDay, (v) => (s.escalation.maxPerDay = Math.floor(v)), 1, 48);
+		number(containerEl, 'Stop after (days)', 'Stop this many days after the task became overdue.', () => s.escalation.maxDays, (v) => (s.escalation.maxDays = Math.floor(v)), 1, 365);
 	}
 
+	part('reminders.digest', 'A summary of what is due in the coming weeks.');
 	if (on('reminders.digest')) {
-		new Setting(containerEl).setName('Upcoming digest').setHeading();
 		new Setting(containerEl).setName('Frequency').addDropdown((d) =>
 			d
 				.addOption('daily', 'Daily')
@@ -213,16 +218,14 @@ export function displayReminderSettings(containerEl: HTMLElement, plugin: Yearpl
 		number(containerEl, 'Weeks ahead', 'From 1 to 4.', () => s.digest.weeksAhead, (v) => (s.digest.weeksAhead = Math.floor(v)), 1, 4);
 	}
 
-	new Setting(containerEl).setName('Quiet hours').setHeading();
-	toggle(containerEl, 'Quiet hours', 'Move reminders that fall inside quiet hours to the end of them. Fixed reminders are never moved.', () => s.quietHours.enabled, (v) => {
+	toggle(containerEl, 'Quiet hours', 'Move reminders inside quiet hours to the end of them. Fixed reminders stay.', () => s.quietHours.enabled, (v) => {
 		s.quietHours.enabled = v;
 		redraw();
 	});
 	if (s.quietHours.enabled) {
-		time(containerEl, 'Start', 'Quiet hours may run past midnight.', () => s.quietHours.start, (v) => (s.quietHours.start = v));
-		time(containerEl, 'End', '', () => s.quietHours.end, (v) => (s.quietHours.end = v));
+		time(containerEl, 'Start', 'May run past midnight.', () => s.quietHours.start, (v) => (s.quietHours.start = v));
+		time(containerEl, 'End', 'When quiet hours end.', () => s.quietHours.end, (v) => (s.quietHours.end = v));
 	}
 
-	new Setting(containerEl).setName('Catch-up').setHeading();
-	number(containerEl, 'Catch-up window (hours)', 'On start, reminders missed within this time are delivered once.', () => s.catchUpHours, (v) => (s.catchUpHours = v), 0, 720);
+	number(containerEl, 'Catch-up window (hours)', 'On start, deliver reminders missed within this time.', () => s.catchUpHours, (v) => (s.catchUpHours = v), 0, 720);
 }

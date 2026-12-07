@@ -1,11 +1,14 @@
-import { App, Platform, PluginSettingTab, Setting } from 'obsidian';
+import { App, PluginSettingTab, Setting } from 'obsidian';
 import { inheritedFor } from './journal/config';
-import { defaultJournalSettings, normalizeJournalSettings, type CarryOverMode, type JournalSettings } from './journal/journal-settings';
+import { defaultJournalSettings, normalizeJournalSettings, type JournalSettings } from './journal/journal-settings';
 import { DEFAULT_FORMATS, PERIODS, PERIOD_NAMES, type Period } from './journal/period';
-import { defaultFeatures, featureGroups, isFeatureOn, normalizeFeatures, type FeatureId, type Features } from './features';
+import { defaultFeatures, isFeatureOn, normalizeFeatures, type FeatureId, type Features } from './features';
 import type YearplanPlugin from './main';
 import { defaultReminderSettings, normalizeReminderSettings, type ReminderSettings } from './reminders/reminder-settings';
 import { displayReminderSettings } from './reminders/reminder-settings-tab';
+import { SETTINGS_TABS, normalizeSettingsTab, type SettingsTabId } from './settings-tabs';
+import { featureSwitch } from './settings-ui';
+import { VIEW_MODES, MODE_NAMES } from './views/calendar';
 import { defaultViewState, normalizeViewState, type ViewState } from './views/view-state';
 
 export interface YearplanSettings {
@@ -18,6 +21,8 @@ export interface YearplanSettings {
 	reminders: ReminderSettings;
 	/** On/off switch per feature (src/features.ts); off hides the feature and stops its work. */
 	features: Features;
+	/** The settings tab last shown. */
+	settingsTab: SettingsTabId;
 }
 
 export const DEFAULT_SETTINGS: YearplanSettings = {
@@ -26,6 +31,7 @@ export const DEFAULT_SETTINGS: YearplanSettings = {
 	reminders: defaultReminderSettings(),
 	features: defaultFeatures(),
 	view: defaultViewState(),
+	settingsTab: 'general',
 };
 
 /** Saved data merged over the defaults (nested journal settings are filled in too). */
@@ -50,7 +56,18 @@ export function focusYear(settings: YearplanSettings, now: Date = new Date()): n
 	return settings.focusYear > 0 ? settings.focusYear : now.getFullYear();
 }
 
+const PERIOD_DESC: Record<Period, string> = {
+	day: 'Create and open Daily notes.',
+	week: 'Create and open Weekly notes.',
+	month: 'Create and open Monthly notes.',
+	quarter: 'Create and open Quarterly notes.',
+	year: 'Create and open Yearly notes.',
+};
+
 export class YearplanSettingTab extends PluginSettingTab {
+	/** Whether the Journal "Advanced" section is open; kept across redraws. */
+	private advancedOpen = false;
+
 	constructor(app: App, private readonly plugin: YearplanPlugin) {
 		super(app, plugin);
 	}
@@ -58,10 +75,49 @@ export class YearplanSettingTab extends PluginSettingTab {
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
+		const current = normalizeSettingsTab(this.plugin.settings.settingsTab);
 
-		new Setting(containerEl)
+		const bar = containerEl.createDiv({ cls: 'yearplan-tabs', attr: { role: 'tablist' } });
+		for (const tab of SETTINGS_TABS) {
+			const btn = bar.createEl('button', { cls: 'yearplan-tab', text: tab.name, attr: { role: 'tab', 'aria-selected': String(tab.id === current) } });
+			btn.toggleClass('is-active', tab.id === current);
+			btn.addEventListener('click', () => {
+				this.plugin.settings.settingsTab = tab.id;
+				void this.plugin.saveSettings();
+				this.redraw();
+			});
+		}
+
+		const page = containerEl.createDiv({ cls: 'yearplan-tab-page', attr: { role: 'tabpanel' } });
+		this.displayTab(page, current);
+	}
+
+	/** Redraws the page in place (a switch shows or hides settings), keeping the scroll position. */
+	private redraw(): void {
+		const top = this.containerEl.scrollTop;
+		this.display();
+		this.containerEl.scrollTop = top;
+	}
+
+	private displayTab(el: HTMLElement, tab: SettingsTabId): void {
+		if (tab === 'general') this.displayGeneral(el);
+		else if (tab === 'views') this.displayViews(el);
+		else if (tab === 'journal') this.displayJournal(el);
+		else displayReminderSettings(el, this.plugin, () => this.redraw());
+	}
+
+	private on(id: FeatureId): boolean {
+		return isEnabled(this.plugin.settings, id);
+	}
+
+	private switch(el: HTMLElement, id: FeatureId, desc: string, name?: string): Setting {
+		return featureSwitch(el, this.plugin, id, desc, () => this.redraw(), name);
+	}
+
+	private displayGeneral(el: HTMLElement): void {
+		new Setting(el)
 			.setName('Focus year')
-			.setDesc('The year the planner centres on. Leave empty to follow the current year.')
+			.setDesc('The year the planner centres on. Leave empty for the current year.')
 			.addText(text => text
 				.setPlaceholder(String(new Date().getFullYear()))
 				.setValue(this.plugin.settings.focusYear > 0 ? String(this.plugin.settings.focusYear) : '')
@@ -70,65 +126,73 @@ export class YearplanSettingTab extends PluginSettingTab {
 					this.plugin.settings.focusYear = Number.isFinite(year) && year > 1900 ? year : 0;
 					await this.plugin.saveSettings();
 				}));
-
-		this.displayFeatures(containerEl);
-		if (isEnabled(this.plugin.settings, 'journal')) this.displayJournal(containerEl);
-		displayReminderSettings(containerEl, this.plugin, () => this.redraw());
+		this.switch(el, 'view', 'Show the planner view, its commands and its sidebar.');
+		if (this.on('view')) {
+			this.switch(el, 'view.ribbon', 'Add an icon to the left ribbon.');
+			this.switch(el, 'view.quickCapture', 'Add a task from the planner or with a command.');
+		}
+		this.switch(el, 'taskDetails', 'Edit a task in a window.');
 	}
 
-	/** Redraws the tab in place (a switch shows or hides settings), keeping the scroll position. */
-	private redraw(): void {
-		const top = this.containerEl.scrollTop;
-		this.display();
-		this.containerEl.scrollTop = top;
+	private displayViews(el: HTMLElement): void {
+		if (!this.on('view')) {
+			el.createEl('p', { cls: 'setting-item-description', text: 'The Yearplan view is off. Turn it on in the general tab.' });
+			return;
+		}
+		for (const mode of VIEW_MODES) this.switch(el, `view.${mode}`, `Show the ${MODE_NAMES[mode]} view.`);
+		this.switch(el, 'view.periods', 'List periods in the sidebar.');
 	}
 
-	/** One switch per feature, grouped by area; a child is indented and greyed out while its parent is off. */
-	private displayFeatures(containerEl: HTMLElement): void {
+	private displayJournal(el: HTMLElement): void {
+		this.switch(el, 'journal', 'Periodic notes: Daily, Weekly, Monthly, Quarterly and Yearly.');
+		if (!this.on('journal')) return;
 		const { settings } = this.plugin;
-		new Setting(containerEl).setName('Features').setDesc('Turn parts of Yearplan on or off. An off feature hides all its buttons, commands and settings and stops its work.').setHeading();
-		for (const { area, rows } of featureGroups(settings.features)) {
-			new Setting(containerEl).setName(area).setHeading().settingEl.addClass('yearplan-feature-area');
-			for (const row of rows) {
-				if (row.id === 'reminders.desktop' && !Platform.isDesktopApp) continue;
-				const setting = new Setting(containerEl).setName(row.name).addToggle((t) => {
-					t.setValue(settings.features[row.id]).setDisabled(!row.parentOn).onChange(async (v) => {
-						settings.features[row.id] = v;
+		const journal = settings.journal;
+		const host = this.app as unknown as {
+			plugins?: { getPlugin?: (id: string) => { settings?: unknown } | null };
+			internalPlugins?: { getPluginById?: (id: string) => { instance?: { options?: unknown } } | undefined };
+		};
+		const pn = host.plugins?.getPlugin?.('periodic-notes')?.settings;
+		const core = host.internalPlugins?.getPluginById?.('daily-notes')?.instance?.options;
+
+		this.switch(el, 'journal.ribbon', "Add an icon that opens today's Daily note.");
+
+		for (const period of PERIODS) {
+			const own = journal.periods[period];
+			const inherited = inheritedFor(period, pn, core);
+			const resolved = period === 'year' ? true : (own.enabled ?? inherited.enabled ?? true);
+			new Setting(el)
+				.setName(`${PERIOD_NAMES[period]} note`)
+				.setDesc(PERIOD_DESC[period])
+				.addToggle((t) =>
+					t.setValue(this.on(`journal.${period}`) && resolved).onChange(async (v) => {
+						settings.features[`journal.${period}`] = v;
+						// Switching on overrides a period that Periodic notes has turned off.
+						if (v && period !== 'year') own.enabled = inherited.enabled === false ? true : null;
 						await this.plugin.saveSettings();
 						this.plugin.applyFeatures();
 						this.redraw();
-					});
-				});
-				setting.settingEl.addClass('yearplan-feature');
-				setting.settingEl.style.setProperty('--yearplan-feature-depth', String(row.depth));
-				setting.settingEl.toggleClass('is-parent-off', !row.parentOn);
-			}
+					}),
+				);
 		}
-	}
 
-	private displayJournal(containerEl: HTMLElement): void {
-		const journal = this.plugin.settings.journal;
-		new Setting(containerEl).setName('Journal').setHeading();
-
-		if (isEnabled(this.plugin.settings, 'journal.carryOver')) {
-			const copyOn = isEnabled(this.plugin.settings, 'journal.carryOver.copy');
-			new Setting(containerEl)
-				.setName('Carry-over')
-				.setDesc(copyOn
-					? "How earlier unfinished tasks reach today's Daily note: show them in a list without copying, or copy them into the new note."
-					: "Earlier unfinished tasks are shown in a list in today's Daily note, without copying.")
-				.addDropdown(dd => {
-					dd.addOption('show', 'Show');
-					if (copyOn) dd.addOption('copy', 'Copy into the new note');
-					dd.setValue(copyOn ? journal.carryOver : 'show').onChange(async value => {
-						journal.carryOver = value as CarryOverMode;
+		this.switch(el, 'journal.carryOver', 'Bring earlier unfinished tasks into the Daily note.');
+		if (this.on('journal.carryOver')) {
+			const copyOn = this.on('journal.carryOver.copy') && journal.carryOver === 'copy';
+			new Setting(el)
+				.setName('Copy into the new note')
+				.setDesc('Off: show them in a list without copying.')
+				.addToggle((t) =>
+					t.setValue(copyOn).onChange(async (v) => {
+						if (v) settings.features['journal.carryOver.copy'] = true;
+						journal.carryOver = v ? 'copy' : 'show';
 						await this.plugin.saveSettings();
-					});
-				});
-
-			new Setting(containerEl)
-				.setName('Carry-over lookback')
-				.setDesc('How many days back to look for unfinished tasks in earlier Daily notes.')
+						this.plugin.applyFeatures();
+					}),
+				);
+			new Setting(el)
+				.setName('Lookback')
+				.setDesc('Days back to look for unfinished tasks in earlier notes.')
 				.addText(text => text
 					.setValue(String(journal.lookbackDays))
 					.onChange(async value => {
@@ -139,52 +203,30 @@ export class YearplanSettingTab extends PluginSettingTab {
 					}));
 		}
 
-		const host = this.app as unknown as {
-			plugins?: { getPlugin?: (id: string) => { settings?: unknown } | null };
-			internalPlugins?: { getPluginById?: (id: string) => { instance?: { options?: unknown } } | undefined };
-		};
-		const pn = host.plugins?.getPlugin?.('periodic-notes')?.settings;
-		const core = host.internalPlugins?.getPluginById?.('daily-notes')?.instance?.options;
-		for (const period of PERIODS) if (isEnabled(this.plugin.settings, `journal.${period}`)) this.displayPeriod(containerEl, period, pn, core);
-	}
+		this.switch(el, 'journal.templater', 'Run Templater on new notes.');
 
-	private displayPeriod(containerEl: HTMLElement, period: Period, pn: unknown, core: unknown): void {
-		const journal = this.plugin.settings.journal;
-		const own = journal.periods[period];
-		const inherited = inheritedFor(period, pn, core);
-		const details = containerEl.createEl('details', { cls: 'yearplan-settings-section' });
-		details.open = journal.openSections[period];
-		details.addEventListener('toggle', () => {
-			journal.openSections[period] = details.open;
-			void this.plugin.saveSettings();
-		});
-		details.createEl('summary', { text: `${PERIOD_NAMES[period]} note` });
-
-		if (period !== 'year') {
-			new Setting(details)
-				.setName('Enabled')
-				.setDesc(inherited.enabled === undefined ? 'Inherit: on.' : `Inherit: ${inherited.enabled ? 'on' : 'off'} (from Periodic notes).`)
-				.addDropdown(dd => dd
-					.addOption('inherit', 'Inherit')
-					.addOption('on', 'On')
-					.addOption('off', 'Off')
-					.setValue(own.enabled === null ? 'inherit' : own.enabled ? 'on' : 'off')
+		const advanced = el.createEl('details', { cls: 'yearplan-settings-section' });
+		advanced.open = this.advancedOpen;
+		advanced.addEventListener('toggle', () => (this.advancedOpen = advanced.open));
+		advanced.createEl('summary', { text: 'Advanced' });
+		advanced.createEl('p', { cls: 'setting-item-description', text: 'Leave a field empty to use your Daily notes or Periodic notes settings.' });
+		for (const period of PERIODS) {
+			if (!this.on(`journal.${period}`)) continue;
+			const own = journal.periods[period];
+			const inherited = inheritedFor(period, pn, core);
+			new Setting(advanced).setName(`${PERIOD_NAMES[period]} note`).setHeading();
+			const text = (name: string, key: 'folder' | 'format' | 'template', placeholder: string) =>
+				new Setting(advanced).setName(name).addText(t => t
+					.setPlaceholder(placeholder)
+					.setValue(own[key])
 					.onChange(async value => {
-						own.enabled = value === 'inherit' ? null : value === 'on';
+						own[key] = value.trim();
 						await this.plugin.saveSettings();
 					}));
+			text('Folder', 'folder', inherited.folder ?? '');
+			text('Format', 'format', inherited.format ?? DEFAULT_FORMATS[period]);
+			text('Template', 'template', inherited.template ?? '');
 		}
-
-		const text = (name: string, desc: string, key: 'folder' | 'format' | 'template', placeholder: string) =>
-			new Setting(details).setName(name).setDesc(desc).addText(t => t
-				.setPlaceholder(placeholder)
-				.setValue(own[key])
-				.onChange(async value => {
-					own[key] = value.trim();
-					await this.plugin.saveSettings();
-				}));
-		text('Folder', 'Leave empty to inherit.', 'folder', inherited.folder ?? '');
-		text('Format', 'A moment date format; "/" makes subfolders. Leave empty to inherit.', 'format', inherited.format ?? DEFAULT_FORMATS[period]);
-		text('Template', 'Path of a template note. Leave empty to inherit, or to use the built-in one.', 'template', inherited.template ?? '');
 	}
 }
+

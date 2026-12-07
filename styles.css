@@ -21,13 +21,36 @@
 	padding: var(--size-4-1) 0;
 }
 
-/* Features page in the settings tab: children are indented and greyed out while their parent is off. */
-.yearplan-feature {
-	margin-inline-start: calc(var(--yearplan-feature-depth, 0) * var(--size-4-6));
+/* Tabs across the top of the settings page; they wrap on a narrow screen. */
+.yearplan-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	margin-bottom: var(--size-4-4);
+	border-bottom: 1px solid var(--background-modifier-border);
 }
 
-.yearplan-feature.is-parent-off {
-	opacity: 0.5;
+.yearplan-tab {
+	background: transparent;
+	box-shadow: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	color: var(--text-muted);
+	padding: var(--size-4-2) var(--size-4-3);
+	height: auto;
+	cursor: pointer;
+}
+
+.yearplan-tab:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-tab.is-active {
+	color: var(--text-normal);
+	border-bottom-color: var(--interactive-accent);
+	font-weight: var(--font-semibold);
 }
 
 /* ---------- yearplan view (see DESIGN.md; Obsidian variables only) ---------- */
