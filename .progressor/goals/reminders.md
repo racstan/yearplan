@@ -120,9 +120,14 @@
 
 ## Hand tests
 
-- [ ] In the planner, hover a task row, click the bell and pick "1 day before Due": the line in the note gets [remind:: due-1d@09:00]. On a phone, long-press a task row to get the same menu. ^h1
+- [x] In the planner, hover a task row, click the bell and pick "1 day before Due": the line in the note gets [remind:: due-1d@09:00]. On a phone, long-press a task row to get the same menu. ^h1
   - task: ^t5
+  - note: Desktop: bell on "Buy running shoes" showed In 1 hour / This evening / Tomorrow / On Due / 1 day before Due / 1 week before / Custom / Open note; picking 1 day before Due wrote [remind:: due-1d@09:00]. Phone long-press not tried.
+  - by: AI
+  - marked: 2026-12-07T02:18:09.105Z
+  - seen: yes
   - added: 2026-12-06T16:56:39.442Z by AI
+  - updated: 2026-12-07T02:18:09.105Z by AI
 - [ ] On your phone, open Yearplan and tap a task (row, month pill, time block): the task details window opens; Mark done ticks it, Add reminder shows the reminder offers, Open note jumps to the line. ^h2
   - task: ^t5
   - added: 2026-12-06T17:03:21.351Z by AI
@@ -146,9 +151,14 @@
 - [ ] Your own ntfy server: set its URL and access token in settings, Send test arrives; the token field stays hidden. ^h7
   - task: ^t6
   - added: 2026-12-06T17:15:01.436Z by AI
-- [ ] In Yearplan settings switch Reminders off: the bell on task rows, the reminder menu, Add reminder in the task window and the two reminder commands disappear; switch it on again and they come back. ^h8
+- [x] In Yearplan settings switch Reminders off: the bell on task rows, the reminder menu, Add reminder in the task window and the two reminder commands disappear; switch it on again and they come back. ^h8
   - task: ^t7
+  - note: Reminders off: bells and reminder chips gone, digest and ntfy commands hidden from the palette; on again: all back. An already-open view only updated on its next redraw (left for the Modules goal's live updates).
+  - by: AI
+  - marked: 2026-12-07T02:18:09.134Z
+  - seen: yes
   - added: 2026-12-07T02:10:09.283Z by AI
+  - updated: 2026-12-07T02:18:09.134Z by AI
 
 ## Detour: View fixes: drop Goals rail, Yearplan branding, task details window ^d1
 

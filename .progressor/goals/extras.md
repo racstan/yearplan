@@ -1,3 +1,153 @@
 # Extras from other plugins
 
 ## Tasks
+
+- [x] Natural-language dates in capture ^t1
+  - summary: chrono-node (MIT) turns 'next fri', 'tomorrow 9am' in Quick capture into Scheduled/Due dates shown in the live preview. Switch view.quickCapture.naturalDates (General).
+  - code: `src/views/quick-capture.ts`
+  - code: `src/tasks/natural-dates.ts`
+  - helper: Sonnet (extras-a)
+  - commits: 8f745c2
+  - branch: main
+  - tests: 295 passed; tried in vault
+  - estimate: 40m
+  - time spent: 9m
+  - started: 2026-12-07T03:40:00.067Z
+  - finished: 2026-12-07T03:49:27.294Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T03:49:27.459Z by AI
+- [x] Postpone and snooze ^t2
+  - summary: Postpone buttons (+1 day, +1 week, next Monday) in the task details window and row menu move the Task's dates. Switch postpone (General).
+  - code: `src/views/task-details.ts`
+  - code: `src/views/line-edit.ts`
+  - code: `src/tasks/postpone.ts`
+  - code: `src/views/reminder-menu.ts`
+  - helper: Sonnet (extras-a)
+  - commits: 8f745c2
+  - branch: main
+  - tests: tried in vault
+  - estimate: 30m
+  - time spent: 9m
+  - started: 2026-12-07T03:40:00.068Z
+  - finished: 2026-12-07T03:49:27.295Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T03:49:27.623Z by AI
+- [x] Subtasks and blocked-by ^t3
+  - summary: Indented child Tasks give the parent a progress chip (2/5); a Task whose ⛔ dependency is still open shows a Blocked chip. Switches subtasks and dependencies (General).
+  - code: `src/tasks/hierarchy.ts`
+  - code: `src/views/render-task.ts`
+  - code: `src/views/blocker-picker.ts`
+  - helper: Sonnet (extras-a)
+  - commits: 8f745c2
+  - branch: main
+  - tests: tried in vault
+  - estimate: 45m
+  - time spent: 9m
+  - started: 2026-12-07T03:40:00.068Z
+  - finished: 2026-12-07T03:49:27.295Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T03:49:27.790Z by AI
+- [x] Time tracking clock in/out ^t4
+  - summary: Clock in/out on a Task writes [clock:: start] and adds to [spent:: ]; a status bar item shows the running clock. Switch timeTracking (General).
+  - code: `src/tasks/time-tracking.ts`
+  - code: `src/views/task-details.ts`
+  - code: `src/views/time-status.ts`
+  - helper: Sonnet (extras-a)
+  - commits: 8f745c2
+  - branch: main
+  - tests: tried in vault
+  - estimate: 45m
+  - time spent: 9m
+  - started: 2026-12-07T03:40:00.069Z
+  - finished: 2026-12-07T03:49:27.295Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T03:49:27.954Z by AI
+- [x] Sidebar mini calendar ^t5
+  - summary: Month calendar in the rail with week numbers and activity dots (Tasks per day), click goes to that Day. Switch view.miniCalendar (Views). Ideas after Calendar (MIT).
+  - code: `src/views/mini-calendar.ts`
+  - code: `src/views/yearplan-view.ts`
+  - code: `src/views/render-mini-calendar.ts`
+  - branch: main
+  - tests: 297 passed; tried in vault
+  - estimate: 40m
+  - finished: 2026-12-07T03:56:37.908Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T03:56:38.046Z by AI
+- [x] Year heatmap of completed Tasks ^t6
+  - summary: Heatmap of done Tasks per day above the Year mode, after Heatmap Calendar (Apache-2.0). Switch view.yearHeatmap (Views).
+  - code: `src/views/year-heatmap.ts`
+  - code: `src/views/render-year.ts`
+  - code: `src/views/render-year-heatmap.ts`
+  - branch: main
+  - tests: tried in vault
+  - estimate: 35m
+  - finished: 2026-12-07T03:56:37.908Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T03:56:38.163Z by AI
+- [x] Custom periods such as sprints ^t7
+  - summary: Define periods (name, start, length in days) in settings; the rail lists the current one with its open count and shows its Tasks by day. Switch view.customPeriods (Views).
+  - code: `src/views/custom-periods.ts`
+  - code: `src/settings.ts`
+  - code: `src/views/render-custom-period.ts`
+  - branch: main
+  - tests: tried in vault
+  - estimate: 50m
+  - finished: 2026-12-07T03:56:37.909Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T03:56:38.277Z by AI
+- [x] Task query blocks in notes ^t8
+  - summary: ```yearplan``` code blocks with simple lines (due today, not done, tag #x, path includes y, sort by due, limit n) render a live Task list. Switch queryBlocks (Task views tab).
+  - code: `src/query/query.ts`
+  - code: `src/query/query-block.ts`
+  - helper: Sonnet (extras-c)
+  - commits: 6f1907d
+  - branch: main
+  - tests: 316 passed; tried in vault
+  - estimate: 50m
+  - time spent: 10m
+  - started: 2026-12-07T03:57:11.921Z
+  - finished: 2026-12-07T04:06:48.638Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T04:06:48.803Z by AI
+- [x] Pinned dock and saved filters ^t9
+  - summary: Pin a Task ([pin:: true]) to a dock in the rail; save the Table filter and sort as a named filter listed in the rail. Switches tasks.pinned and tasks.savedFilters (Task views tab).
+  - code: `src/task-views/pinned.ts`
+  - code: `src/task-views/saved-filters.ts`
+  - code: `src/task-views/render-task-view.ts`
+  - code: `src/views/yearplan-view.ts`
+  - code: `src/settings.ts`
+  - helper: Sonnet (extras-c)
+  - commits: 21bf9aa 6f1907d
+  - branch: main
+  - tests: tried in vault
+  - estimate: 45m
+  - time spent: 10m
+  - started: 2026-12-07T03:57:11.922Z
+  - finished: 2026-12-07T04:06:48.639Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T04:06:48.965Z by AI
+- [x] Test in vault, docs, CI ^t10
+  - summary: Install the build in the test vault, screenshot each extra on and off, write docs/architecture/extras.md, push, CI green.
+  - code: `docs/architecture/extras.md`
+  - code: `NOTICE.md`
+  - code: `styles.css`
+  - branch: main
+  - tests: CI green on 21bf9aa
+  - estimate: 40m
+  - finished: 2026-12-07T04:06:48.639Z
+  - added: 2026-12-07T03:39:22.673Z by AI
+  - updated: 2026-12-07T04:06:49.073Z by AI
+
+## Hand tests
+
+- [ ] On your phone, open a task, tap Clock in, wait a few minutes, tap Clock out: the task line gets [spent:: ] with the time added. ^h1
+  - task: ^t4
+  - added: 2026-12-07T03:49:27.958Z by AI
+- [ ] In a note, type a ```yearplan block (for example 'not done' and 'due this week' on separate lines): a live task list appears in reading view, and ticking a box completes the task. ^h2
+  - added: 2026-12-07T04:06:49.105Z by AI
+- [ ] In settings > Views, add a custom period (Sprint, a Monday start, 14 days, repeat): the sidebar shows 'Sprint N' with its dates; tap it to see its tasks by day. ^h3
+  - added: 2026-12-07T04:06:49.108Z by AI
+- [ ] On your phone, open the yearplan view: the mini calendar and the year heatmap fit the screen, and tapping a day opens it. ^h4
+  - added: 2026-12-07T04:06:49.111Z by AI
+- [ ] Open Quick capture and type 'Call dentist tomorrow due friday': the Scheduled and Due fields fill in by themselves. ^h5
+  - added: 2026-12-07T04:06:49.114Z by AI

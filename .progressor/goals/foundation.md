@@ -111,5 +111,10 @@
 
 ## Hand tests
 
-- [ ] Copy main.js and manifest.json into <vault>/.obsidian/plugins/yearplan/, enable Yearplan, then run app.plugins.plugins.yearplan.index.store.all().length in the developer console (Ctrl+Shift+I): it should match roughly how many checkbox tasks the vault has, and change when you add or tick one. ^h1
+- [x] Copy main.js and manifest.json into <vault>/.obsidian/plugins/yearplan/, enable Yearplan, then run app.plugins.plugins.yearplan.index.store.all().length in the developer console (Ctrl+Shift+I): it should match roughly how many checkbox tasks the vault has, and change when you add or tick one. ^h1
+  - note: Test vault, latest main: index 194 tasks = 194 checkbox lines in the vault; adding a task gave 195 within 1.5 s; ticking it showed status DONE.
+  - by: AI
+  - marked: 2026-12-07T02:18:08.917Z
+  - seen: yes
   - added: 2026-12-06T16:08:56.179Z by AI
+  - updated: 2026-12-07T02:18:08.918Z by AI

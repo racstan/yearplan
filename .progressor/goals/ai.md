@@ -1,3 +1,106 @@
 # AI: plan and change tasks via Claudian, Oh My Claudian, Copilot
 
 ## Tasks
+
+- [x] Port backend adapters ^t1
+  - summary: Port AI Scheduler's Claudian / Oh My Claudian / Copilot adapters (detect, send prompt, read reply), trimmed to what yearplan needs.
+  - code: `src/ai/backends.ts`
+  - code: `src/ai/backend-core.ts`
+  - branch: main
+  - uncommitted: yes
+  - estimate: 40m
+  - time spent: 6m
+  - started: 2026-12-07T04:09:37.981Z
+  - finished: 2026-12-07T04:15:17.871Z
+  - added: 2026-12-07T04:08:52.929Z by AI
+  - updated: 2026-12-07T04:15:18.039Z by AI
+- [x] Pure change sets with tests ^t2
+  - summary: Build the prompt from the request and task index, parse the AI's JSON reply into a Change set (create, update/reschedule, estimate, complete, delete, move, journal entry), and apply approved changes to note text.
+  - code: `src/ai/change-set.ts`
+  - code: `src/ai/prompt.ts`
+  - code: `tests/ai.test.ts`
+  - branch: main
+  - tests: 17 AI tests, 333 total passed
+  - uncommitted: yes
+  - estimate: 1h 15m
+  - started: 2026-12-07T04:15:17.871Z
+  - finished: 2026-12-07T04:15:17.872Z
+  - added: 2026-12-07T04:08:52.929Z by AI
+  - updated: 2026-12-07T04:15:18.200Z by AI
+- [x] AI switches and settings tab ^t3
+  - summary: Feature ids ai, ai.claudian, ai.ohMyClaudian, ai.copilot in a new AI area and an AI settings tab; backend choice and Claudian model.
+  - code: `src/features.ts`
+  - code: `src/settings-tabs.ts`
+  - code: `src/settings.ts`
+  - code: `src/ai/ai-settings.ts`
+  - code: `src/ai/ai-settings-tab.ts`
+  - branch: main
+  - uncommitted: yes
+  - estimate: 30m
+  - started: 2026-12-07T04:15:17.872Z
+  - finished: 2026-12-07T04:15:17.873Z
+  - added: 2026-12-07T04:08:52.929Z by AI
+  - updated: 2026-12-07T04:15:18.363Z by AI
+- [x] Plan and approval windows ^t4
+  - summary: One Plan with AI window: request, waiting with Cancel, then the Approval list (one checkbox per change, before/after lines, Apply N changes / Reject all). Command and rail button only while AI is on and a Backend is installed.
+  - code: `src/ai/plan-modal.ts`
+  - code: `src/ai/approval-modal.ts`
+  - code: `src/ai/ai-service.ts`
+  - code: `src/main.ts`
+  - code: `src/views/yearplan-view.ts`
+  - code: `styles.css`
+  - branch: main
+  - uncommitted: yes
+  - estimate: 1h
+  - started: 2026-12-07T04:15:17.873Z
+  - finished: 2026-12-07T04:15:17.873Z
+  - added: 2026-12-07T04:08:52.929Z by AI
+  - updated: 2026-12-07T04:15:18.528Z by AI
+- [x] Check and test in the vault ^t5
+  - summary: check, lint, test, build; install into the test vault over CDP, test with a fake Copilot backend, screenshots.
+  - commits: 85ab950
+  - branch: main
+  - tests: 333 passed; vault run with fake Copilot OK
+  - estimate: 40m
+  - time spent: 3m
+  - started: 2026-12-07T04:15:17.874Z
+  - finished: 2026-12-07T04:18:21.917Z
+  - added: 2026-12-07T04:08:52.929Z by AI
+  - updated: 2026-12-07T04:18:22.027Z by AI
+- [x] Docs, commit, push, CI ^t6
+  - summary: Architecture note, notice for ported code, commit on main, push to origin, GitHub Actions green.
+  - code: `docs/architecture/ai.md`
+  - code: `docs/architecture/overview.md`
+  - code: `NOTICE.md`
+  - commits: 85ab950
+  - branch: main
+  - tests: GitHub Actions run 47748257212 green
+  - estimate: 25m
+  - started: 2026-12-07T04:18:21.917Z
+  - finished: 2026-12-07T04:18:21.917Z
+  - added: 2026-12-07T04:08:52.929Z by AI
+  - updated: 2026-12-07T04:18:22.138Z by AI
+
+## Decisions
+
+- Approval is always on: every AI change shows in the Approval list with a checkbox and only checked ones are written; there is no apply-without-asking setting. Plan and Approval are one window (request → waiting → list). ^c1
+  - added: 2026-12-07T04:18:22.166Z by AI
+
+## Hand tests
+
+- [x] With a fake Copilot in the test vault: Plan with AI button shows, request sent, Approval list shows 4 changes (1 left out), rejecting one and applying writes only the other 3; Copilot switch off hides button and command; Copilot error and Cancel show in the window. ^h1
+  - task: ^t5
+  - note: Done over CDP in the test vault: 3 changes written, the rejected Complete left untouched; Copilot off hid the button and command; 'quota exceeded' error and Cancel shown with the request kept.
+  - by: AI
+  - marked: 2026-12-07T04:18:27.710Z
+  - seen: yes
+  - added: 2026-12-07T04:18:22.195Z by AI
+  - updated: 2026-12-07T04:18:27.710Z by AI
+- [ ] With Claudian installed and its chat open: Plan with AI, ask 'plan my week'. The answer should arrive in the window as a list of changes; apply some and check the notes. Also check Claudian did not edit any note on its own. ^h2
+  - added: 2026-12-07T04:18:27.744Z by AI
+- [ ] In settings, AI tab: pick a Claudian model (not 'First chat tab') and plan again. A new Claudian conversation named 'Yearplan - Plan with AI' should start on that model. ^h3
+  - added: 2026-12-07T04:18:27.747Z by AI
+- [ ] With Copilot installed (desktop or phone): Plan with AI using Copilot. The changes list should appear; apply one and check the note. ^h4
+  - added: 2026-12-07T04:18:27.750Z by AI
+- [ ] With Oh My Claudian installed instead of Claudian: switch to it in the AI tab and plan once. ^h5
+  - added: 2026-12-07T04:18:27.754Z by AI

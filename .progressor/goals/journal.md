@@ -104,12 +104,27 @@
 
 ## Hand tests
 
-- [ ] Run 'Open today's Daily note' (or the calendar ribbon icon): a note for today appears with a ← previous · ↑ week · next → line and a Carry-over section; then try 'Open previous/next/parent periodic note' from it. ^h1
+- [x] Run 'Open today's Daily note' (or the calendar ribbon icon): a note for today appears with a ← previous · ↑ week · next → line and a Carry-over section; then try 'Open previous/next/parent periodic note' from it. ^h1
   - task: ^t4
+  - note: Open-day made 2026-12-07 with "← [[2026-12-06]] · ↑ [[2026-W50]] · [[2026-12-08]] →" and a Carry-over section. Previous → 12-06, next → 12-07, parent chain → 2026-W50 → 2026-12 → 2026-Q4 → 2026.
+  - by: AI
+  - marked: 2026-12-07T02:18:08.952Z
+  - seen: yes
   - added: 2026-12-06T16:20:29.751Z by AI
-- [ ] With the core Daily Notes or Periodic Notes plugin already set up (folder, format, template), check that yearplan creates notes in the same folder and format and uses that template. ^h2
+  - updated: 2026-12-07T02:18:08.952Z by AI
+- [x] With the core Daily Notes or Periodic Notes plugin already set up (folder, format, template), check that yearplan creates notes in the same folder and format and uses that template. ^h2
   - task: ^t4
+  - note: Set core Daily Notes to folder Journal/Daily, format DD-MM-YYYY, template Templates/Daily: Yearplan created Journal/Daily/20-12-2026.md with the template's content. Settings restored afterwards. Periodic Notes plugin itself not installed in the test vault, so its settings were not tried.
+  - by: AI
+  - marked: 2026-12-07T02:18:08.985Z
+  - seen: yes
   - added: 2026-12-06T16:20:29.755Z by AI
-- [ ] Leave a task unticked in yesterday's Daily note, open today's: it shows under Carry-over with a link to yesterday; ticking it there ticks the line in yesterday's note. ^h3
+  - updated: 2026-12-07T02:18:08.985Z by AI
+- [x] Leave a task unticked in yesterday's Daily note, open today's: it shows under Carry-over with a link to yesterday; ticking it there ticks the line in yesterday's note. ^h3
   - task: ^t5
+  - note: Unticked task in 2026-12-06 showed in today's Carry-over under a 2026-12-06 link; ticking it there changed yesterday's line to "- [x] Carry me over from yesterday ✅ 2026-12-07". Nothing scheduled today or later was listed.
+  - by: AI
+  - marked: 2026-12-07T02:18:09.014Z
+  - seen: yes
   - added: 2026-12-06T16:20:29.760Z by AI
+  - updated: 2026-12-07T02:18:09.014Z by AI

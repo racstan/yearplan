@@ -106,7 +106,17 @@
   - updated: 2026-12-06T16:50:13.468Z by AI
 - [ ] On a phone or tablet, open the planner (calendar icon in the ribbon): drag a time block with your finger, and tap an empty time slot to pick a task to put there. ^h3
   - added: 2026-12-06T16:50:18.100Z by AI
-- [ ] On a computer, drag a task from the Day mode's Unscheduled list onto the timeline, and drag a task pill to another day in Month mode; the task moves to that time or day. ^h4
+- [x] On a computer, drag a task from the Day mode's Unscheduled list onto the timeline, and drag a task pill to another day in Month mode; the task moves to that time or day. ^h4
+  - note: Drag events in the real view: Task 30 from Unscheduled to 15:00 became "15:00 - 15:30 Task 30 ⏳ 2026-12-07". Month pill "Book flights" (due 12-15) dragged to the 17th moved, but it added ⏳ 2026-12-17 and kept 📅 2026-12-15, so it is now scheduled after its due date (reported to the Developer).
+  - by: AI
+  - marked: 2026-12-07T02:18:09.049Z
+  - seen: yes
   - added: 2026-12-06T16:50:18.104Z by AI
-- [ ] In your own vault, open the planner: your Yearly note's tasks show as Goals in the left Goals list, and the notebook button at the top right opens the right Daily/Weekly/Monthly/Quarterly/Yearly note in a new tab. ^h5
+  - updated: 2026-12-07T02:18:09.050Z by AI
+- [x] In your own vault, open the planner: your Yearly note's tasks show as Goals in the left Goals list, and the notebook button at the top right opens the right Daily/Weekly/Monthly/Quarterly/Yearly note in a new tab. ^h5
+  - note: The Goals list part no longer applies (removed at the Developer's request). Notebook button in each mode opened: Day → 2026-12-06.md, Week → 2026-W50.md, Month → 2026-12.md, Quarter → 2026-Q4.md, Year → 2026.md. Tried in the test vault, not the Developer's own vault.
+  - by: AI
+  - marked: 2026-12-07T02:18:14.164Z
+  - seen: yes
   - added: 2026-12-06T16:50:18.108Z by AI
+  - updated: 2026-12-07T02:18:14.164Z by AI
