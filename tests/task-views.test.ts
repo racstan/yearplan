@@ -25,7 +25,7 @@ describe('task views list', () => {
 });
 
 describe('today', () => {
-	it('groups overdue then today and skips done and future tasks', () => {
+	it('groups overdue, earlier, then today and skips done and future tasks', () => {
 		const tasks = [
 			task({ description: 'a', dueDate: '2026-12-07' }),
 			task({ description: 'b', scheduledDate: '2026-12-01' }),
@@ -33,8 +33,11 @@ describe('today', () => {
 			task({ description: 'd', dueDate: '2026-12-08' }),
 			task({ description: 'e', dueDate: '2026-12-01', symbol: 'x' }),
 			task({ description: 'f', startDate: '2026-12-01', dueDate: '2026-12-20' }),
+			task({ description: 'g', scheduledDate: '2026-12-01', dueDate: '2026-12-20' }),
+			task({ description: 'h', dueDate: '2026-12-02', scheduledDate: '2026-12-01' }),
+			task({ description: 'i', startDate: '2026-12-01' }),
 		];
-		expect(names('today', tasks)).toEqual([['Overdue', ['b']], ['Today', ['a', 'c']]]);
+		expect(names('today', tasks)).toEqual([['Overdue', ['h']], ['Earlier', ['b', 'g', 'i']], ['Today', ['a', 'c']]]);
 	});
 	it('omits empty groups', () => {
 		expect(names('today', [task({ dueDate: '2026-12-07', description: 'a' })])).toEqual([['Today', ['a']]]);

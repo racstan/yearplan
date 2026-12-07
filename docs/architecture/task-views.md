@@ -8,7 +8,7 @@
 - Commands "Open task view: <name>" are hidden while their switch is off (`checkCallback`).
 
 Rules chosen per view:
-- Today: open Tasks dated today (scheduled, due or start); "Overdue" = scheduled or due before today, or, with neither, start before today (a past start with a future due date is not overdue).
+- Today: "Overdue" (due before today), "Earlier" (scheduled before today, or only a start date before today), then "Today" (scheduled, due or start today). A past start with a future due date is in none of them.
 - Upcoming: placing date from tomorrow to today + `upcomingDays`, one group per day.
 - Review: Overdue (due before today), Stalled (start more than `stallDays` ago, no future scheduled date and not due today or later), Long undated (no dates, created more than `stallDays` ago). A Task is in the first group that fits.
 - Completed: done date (cancelled date for cancelled Tasks) within the last 30 days, newest day first.

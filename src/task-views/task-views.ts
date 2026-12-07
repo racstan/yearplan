@@ -107,10 +107,16 @@ function byDay(tasks: Task[], dateOf: (t: Task) => string, newestFirst = false):
 	return keys.map((d) => group(d, d, days.get(d) ?? [], d));
 }
 
-/** Overdue: a scheduled or due date before today, or, with neither, a start date before today. */
+/** Overdue: due before today. */
 function isOverdue(t: Task, today: string): boolean {
-	if (t.scheduledDate || t.dueDate) return (t.scheduledDate ?? '9') < today || (t.dueDate ?? '9') < today;
-	return t.startDate !== null && t.startDate < today;
+	return t.dueDate !== null && t.dueDate < today;
+}
+
+/** Planned before today but not overdue: scheduled before today, or only a start date before today. */
+function isEarlier(t: Task, today: string): boolean {
+	if (isOverdue(t, today)) return false;
+	if (t.scheduledDate) return t.scheduledDate < today;
+	return t.dueDate === null && t.startDate !== null && t.startDate < today;
 }
 
 function nonEmpty(groups: TaskViewGroup[]): TaskViewGroup[] {
@@ -124,8 +130,11 @@ export function taskViewGroups(id: TaskViewId, tasks: Task[], today: string, opt
 	switch (id) {
 		case 'today': {
 			const overdue = open.filter((t) => isOverdue(t, today));
-			const todays = open.filter((t) => !isOverdue(t, today) && (t.scheduledDate === today || t.dueDate === today || t.startDate === today));
-			return nonEmpty([group('overdue', 'Overdue', overdue), group('today', 'Today', todays, today)]);
+			const earlier = open.filter((t) => isEarlier(t, today));
+			const todays = open.filter(
+				(t) => !isOverdue(t, today) && !isEarlier(t, today) && (t.scheduledDate === today || t.dueDate === today || t.startDate === today),
+			);
+			return nonEmpty([group('overdue', 'Overdue', overdue), group('earlier', 'Earlier', earlier), group('today', 'Today', todays, today)]);
 		}
 		case 'upcoming': {
 			const last = addDays(today, o.upcomingDays);
