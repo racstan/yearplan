@@ -182,6 +182,8 @@ export class YearplanSettingTab extends PluginSettingTab {
 		this.switch(el, 'tasks.completed', 'Tasks finished in the last 30 days.');
 		this.switch(el, 'tasks.table', 'Every Task in a sortable, filterable table.');
 		this.switch(el, 'tasks.board', 'Tasks as cards in columns by status or priority; drag a card to change it.');
+		this.switch(el, 'tasks.roadmap', 'Open Tasks as bars on a timeline from start to due date; drag a bar to change the dates.');
+		this.switch(el, 'tasks.habits', 'Recurring Tasks as habits, with streaks and a heatmap of the last 26 weeks.');
 	}
 
 	private displayJournal(el: HTMLElement): void {

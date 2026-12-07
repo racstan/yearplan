@@ -34,6 +34,8 @@ export const FEATURES = {
 	'tasks.completed': { parent: 'tasks', name: 'Completed', area: 'Tasks' },
 	'tasks.table': { parent: 'tasks', name: 'Table', area: 'Tasks' },
 	'tasks.board': { parent: 'tasks', name: 'Board', area: 'Tasks' },
+	'tasks.roadmap': { parent: 'tasks', name: 'Roadmap', area: 'Tasks' },
+	'tasks.habits': { parent: 'tasks', name: 'Habits', area: 'Tasks' },
 	taskDetails: { parent: null, name: 'Task details window', area: 'Tasks' },
 	journal: { parent: null, name: 'Journal', area: 'Journal' },
 	'journal.ribbon': { parent: 'journal', name: 'Ribbon icon', area: 'Journal' },

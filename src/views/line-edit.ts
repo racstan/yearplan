@@ -42,6 +42,20 @@ export function priorityLine(task: Task, priority: Priority, format: TaskFormat 
 	return serializeTask({ ...task, priority }, format);
 }
 
+/**
+ * The Task line after a Roadmap bar moved or was resized to `start`..`end` (inclusive days). The bar starts at the start
+ * date, else the scheduled date, and ends at the due date; the dates the bar was drawn from are the ones rewritten. With
+ * no start or scheduled date a changed start adds a start date; a one-day bar that grew gets a due date.
+ */
+export function roadmapDatesLine(task: Task, start: string, end: string, format: TaskFormat = 'emoji'): string {
+	const next: Task = { ...task };
+	if (task.startDate !== null) next.startDate = start;
+	else if (task.scheduledDate !== null) next.scheduledDate = start;
+	else if (start !== end) next.startDate = start;
+	if (task.dueDate !== null || start !== end) next.dueDate = end;
+	return serializeTask(next, format);
+}
+
 export interface CaptureInput {
 	text: string;
 	scheduled?: string | null;

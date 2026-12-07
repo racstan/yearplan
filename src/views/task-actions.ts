@@ -7,7 +7,7 @@ import { withReminder } from '../reminders/quick-reminders';
 import { formatReminder } from '../tasks/fields';
 import type { Priority, Reminder, Task } from '../tasks/task';
 import type { Journal } from '../journal/journal';
-import { appendLine, captureLine, priorityLine, replaceTaskLine, statusLine, timeBlockLine, type CaptureInput } from './line-edit';
+import { appendLine, captureLine, priorityLine, replaceTaskLine, roadmapDatesLine, statusLine, timeBlockLine, type CaptureInput } from './line-edit';
 import { movedDates } from './calendar';
 import type { TimeRange } from './time-block';
 
@@ -56,6 +56,11 @@ export class TaskActions {
 	/** Moves the Task to another day: changes the date that placed it (⏳, else 📅), keeping any time range. */
 	async reschedule(task: Task, day: string): Promise<void> {
 		await this.rewrite(task, [serializeTask({ ...task, ...movedDates(task, day) })]);
+	}
+
+	/** Rewrites the dates of a Roadmap bar dragged to `start`..`end` (inclusive days). */
+	async setBarDates(task: Task, start: string, end: string): Promise<void> {
+		await this.rewrite(task, [roadmapDatesLine(task, start, end)]);
 	}
 
 	/** Adds `reminder` to the Task's line as `[remind:: …]`. */

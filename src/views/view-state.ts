@@ -1,6 +1,7 @@
 // Pure: the yearplan view's remembered state (mode, date shown, folded rail and sections).
 import { isTaskViewId, type TaskViewId } from '../task-views/task-views';
 import { isBoardGroup, type BoardGroup } from '../task-views/board-model';
+import { isRoadmapGroup, isRoadmapScale, type RoadmapGroup, type RoadmapScale } from '../task-views/roadmap-model';
 import { isTableSortKey, type SortDir, type TableSortKey } from '../task-views/table-model';
 import { VIEW_MODES, type ViewMode } from './calendar';
 
@@ -19,10 +20,13 @@ export interface ViewState {
 	tableShowDone: boolean;
 	/** Board view: what the columns are. */
 	boardBy: BoardGroup;
+	/** Roadmap view: zoom (Day, Week, Month) and how bars are grouped. */
+	roadmapScale: RoadmapScale;
+	roadmapBy: RoadmapGroup;
 }
 
 export function defaultViewState(): ViewState {
-	return { mode: 'month', taskView: null, date: '', railCollapsed: false, folded: {}, tableSort: null, tableDir: 'asc', tableShowDone: false, boardBy: 'status' };
+	return { mode: 'month', taskView: null, date: '', railCollapsed: false, folded: {}, tableSort: null, tableDir: 'asc', tableShowDone: false, boardBy: 'status', roadmapScale: 'Week', roadmapBy: 'note' };
 }
 
 export function normalizeViewState(saved: unknown): ViewState {
@@ -42,5 +46,7 @@ export function normalizeViewState(saved: unknown): ViewState {
 		tableDir: s.tableDir === 'desc' ? 'desc' : 'asc',
 		tableShowDone: typeof s.tableShowDone === 'boolean' ? s.tableShowDone : d.tableShowDone,
 		boardBy: isBoardGroup(s.boardBy) ? s.boardBy : d.boardBy,
+		roadmapScale: isRoadmapScale(s.roadmapScale) ? s.roadmapScale : d.roadmapScale,
+		roadmapBy: isRoadmapGroup(s.roadmapBy) ? s.roadmapBy : d.roadmapBy,
 	};
 }

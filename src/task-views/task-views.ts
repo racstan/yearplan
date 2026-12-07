@@ -4,12 +4,14 @@
 import { addDays, diffDays } from '../tasks/dates';
 import { isDone, isOpen, type Priority, type Task } from '../tasks/task';
 import type { FeatureId } from '../features';
+import { openHabitTasks } from './habits-model';
+import { roadmapBar } from './roadmap-model';
 
-export const TASK_VIEW_IDS = ['today', 'upcoming', 'inbox', 'inProgress', 'flagged', 'tags', 'review', 'completed', 'table', 'board'] as const;
+export const TASK_VIEW_IDS = ['today', 'upcoming', 'inbox', 'inProgress', 'flagged', 'tags', 'review', 'completed', 'table', 'board', 'roadmap', 'habits'] as const;
 export type TaskViewId = (typeof TASK_VIEW_IDS)[number];
 
 /** How a view draws: foldable groups of rows, a table, or a board. */
-export type TaskViewKind = 'list' | 'table' | 'board';
+export type TaskViewKind = 'list' | 'table' | 'board' | 'roadmap' | 'habits';
 
 export interface TaskViewDef {
 	id: TaskViewId;
@@ -35,6 +37,8 @@ export const TASK_VIEWS: readonly TaskViewDef[] = [
 	{ id: 'completed', kind: 'list', name: 'Completed', icon: 'check-circle', featureId: 'tasks.completed', empty: 'Nothing completed in the last 30 days' },
 	{ id: 'table', kind: 'table', name: 'Table', icon: 'table', featureId: 'tasks.table', empty: 'No tasks' },
 	{ id: 'board', kind: 'board', name: 'Board', icon: 'kanban', featureId: 'tasks.board', empty: 'No tasks' },
+	{ id: 'roadmap', kind: 'roadmap', name: 'Roadmap', icon: 'gantt-chart', featureId: 'tasks.roadmap', empty: 'No open task has a start, scheduled or due date' },
+	{ id: 'habits', kind: 'habits', name: 'Habits', icon: 'repeat', featureId: 'tasks.habits', empty: 'No recurring tasks' },
 ];
 
 export function isTaskViewId(v: unknown): v is TaskViewId {
@@ -189,6 +193,12 @@ export function taskViewGroups(id: TaskViewId, tasks: Task[], today: string, opt
 		case 'board':
 			// One group of every open Task, so the rail count is the open Tasks; the table and board draw it themselves.
 			return nonEmpty([group(id, id === 'table' ? 'Table' : 'Board', open)]);
+		case 'roadmap':
+			// Open Tasks that have a bar; the roadmap draws and groups them itself.
+			return nonEmpty([group('roadmap', 'Roadmap', open.filter((t) => roadmapBar(t) !== null))]);
+		case 'habits':
+			// One open occurrence per habit; the habits view draws the history itself.
+			return nonEmpty([group('habits', 'Habits', openHabitTasks(tasks))]);
 		case 'completed': {
 			const first = addDays(today, -COMPLETED_DAYS);
 			const doneOn = (t: Task): string | null => (t.status.type === 'DONE' ? t.doneDate : t.cancelledDate);
