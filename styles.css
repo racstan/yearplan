@@ -1410,7 +1410,9 @@
 .yearplan-roadmap .gantt-container .current-upper {
 	position: sticky;
 	left: 0 !important;
+	z-index: 1;
 	padding-left: 17px;
+	padding-right: var(--size-4-2);
 	background: var(--g-header-background);
 }
 
