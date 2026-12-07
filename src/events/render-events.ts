@@ -3,6 +3,7 @@
 import { Modal, type App } from 'obsidian';
 import { renderEmpty } from '../views/render-task';
 import type { ViewContext } from '../views/view-context';
+import type { MomentFn } from '../journal/period';
 import type { EventsHub } from './calendar-links';
 import { eventTimeLabel, groupEventsByDay, localDay, type CalendarLink } from './events-model';
 import type { CalendarEvent } from './ics';
@@ -59,23 +60,25 @@ export function renderEvents(body: HTMLElement, ctx: ViewContext, env: EventsEnv
 	for (const day of days) {
 		const sec = body.createDiv({ cls: 'yearplan-tv-group' });
 		const head = sec.createDiv({ cls: 'yearplan-tv-head yearplan-events-head' });
-		head.createSpan({ cls: 'yearplan-tv-title', text: day.label });
+		head.createSpan({ cls: 'yearplan-tv-title', text: day.label === 'Today' || day.label === 'Tomorrow' ? day.label : ctx.m(day.date, 'YYYY-MM-DD').format('dddd D MMM') });
 		head.createSpan({ cls: 'yearplan-count', text: String(day.events.length) });
 		const rows = sec.createDiv({ cls: 'yearplan-tv-rows' });
-		for (const e of day.events) renderEventRow(rows, e, day.date, byId.get(e.calendarId), ctx.app);
+		for (const e of day.events) renderEventRow(rows, e, day.date, byId.get(e.calendarId), ctx);
 	}
 }
 
-function renderEventRow(parent: HTMLElement, e: CalendarEvent, day: string, link: CalendarLink | undefined, app: App): void {
+function renderEventRow(parent: HTMLElement, e: CalendarEvent, day: string, link: CalendarLink | undefined, ctx: ViewContext): void {
+	const app = ctx.app;
+	const time = (d: Date) => ctx.m(d).format('HH:mm');
 	const row = parent.createDiv({ cls: 'yearplan-event', attr: { role: 'button', tabindex: '0' } });
-	row.createSpan({ cls: 'yearplan-event-time', text: eventTimeLabel(e, day) });
+	row.createSpan({ cls: 'yearplan-event-time', text: eventTimeLabel(e, day, time) });
 	const main = row.createDiv({ cls: 'yearplan-event-main' });
 	main.createDiv({ cls: 'yearplan-event-title', text: e.title });
 	if (e.location) main.createDiv({ cls: 'yearplan-event-location yearplan-muted', text: e.location });
 	const cal = row.createSpan({ cls: 'yearplan-event-calendar yearplan-muted' });
 	dot(cal, link);
 	cal.createSpan({ text: link?.name ?? 'Calendar' });
-	const open = () => new EventModal(app, e, link).open();
+	const open = () => new EventModal(app, e, link, ctx.m).open();
 	row.addEventListener('click', open);
 	row.addEventListener('keydown', (ev) => {
 		if (ev.key === 'Enter' || ev.key === ' ') {
@@ -85,14 +88,13 @@ function renderEventRow(parent: HTMLElement, e: CalendarEvent, day: string, link
 	});
 }
 
-const DATE = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-
 /** A small window with an event's details. */
 class EventModal extends Modal {
 	constructor(
 		app: App,
 		private readonly event: CalendarEvent,
 		private readonly link: CalendarLink | undefined,
+		private readonly m: MomentFn,
 	) {
 		super(app);
 	}
@@ -103,8 +105,8 @@ class EventModal extends Modal {
 		this.setTitle(e.title);
 		const start = new Date(e.start);
 		const when = contentEl.createDiv({ cls: 'yearplan-event-when' });
-		when.createSpan({ text: DATE.format(start) });
-		when.createSpan({ text: ` · ${eventTimeLabel(e, localDay(start))}` });
+		when.createSpan({ text: this.m(start).format('dddd D MMMM') });
+		when.createSpan({ text: ` · ${eventTimeLabel(e, localDay(start), (d) => this.m(d).format('HH:mm'))}` });
 		const cal = contentEl.createDiv({ cls: 'yearplan-event-calendar yearplan-muted' });
 		dot(cal, this.link);
 		cal.createSpan({ text: this.link?.name ?? 'Calendar' });
