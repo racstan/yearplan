@@ -183,3 +183,7 @@ https://github.com/wanasit/chrono (MIT License, Copyright (c) 2014 Wanasit Tanak
 ## obsidian-calendar-plugin and heatmap-calendar-obsidian
 
 https://github.com/liamcain/obsidian-calendar-ui (obsidian-calendar-plugin, MIT License) and https://github.com/Richardsl/heatmap-calendar-obsidian (Apache License 2.0). The Mini calendar and the Year heatmap were designed with these in mind (week numbers and dots under busy days; week columns, month labels and level buckets). No code was copied, so no file carries their copyright header. If code is ported later, the files must keep their copyright (and for Apache-2.0 state that they were changed).
+
+## AI Scheduler
+
+https://github.com/racstan/claudian-scheduler (PolyForm Noncommercial 1.0.0, the same author as yearplan). The Backend adapters for Claudian, Oh My Claudian and Copilot in `src/ai/backends.ts` and `src/ai/backend-core.ts`, and the JSON reading in `src/ai/change-set.ts`, are ported from its `src/backends.ts` and `src/util.ts`.

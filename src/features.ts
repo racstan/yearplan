@@ -1,10 +1,10 @@
 // Pure: Yearplan is modular. Every feature has a switch in `settings.features` (on by default); off hides all its UI
 // and stops its background work. A child feature is on only while its parent is on. Add new ids here.
 
-export type FeatureArea = 'View' | 'Tasks' | 'Journal' | 'Reminders';
+export type FeatureArea = 'View' | 'Tasks' | 'Journal' | 'Reminders' | 'AI';
 
 /** Areas in the order the Features page shows them. */
-export const FEATURE_AREAS: readonly FeatureArea[] = ['View', 'Tasks', 'Journal', 'Reminders'];
+export const FEATURE_AREAS: readonly FeatureArea[] = ['View', 'Tasks', 'Journal', 'Reminders', 'AI'];
 
 interface FeatureDef {
 	parent: string | null;
@@ -66,6 +66,10 @@ export const FEATURES = {
 	'reminders.leadTime': { parent: 'reminders', name: 'Lead time', area: 'Reminders' },
 	'reminders.escalation': { parent: 'reminders', name: 'Escalation', area: 'Reminders' },
 	'reminders.digest': { parent: 'reminders', name: 'Upcoming digest', area: 'Reminders' },
+	ai: { parent: null, name: 'Plan with AI', area: 'AI' },
+	'ai.claudian': { parent: 'ai', name: 'Claudian', area: 'AI' },
+	'ai.ohMyClaudian': { parent: 'ai', name: 'Oh My Claudian', area: 'AI' },
+	'ai.copilot': { parent: 'ai', name: 'Copilot', area: 'AI' },
 } as const satisfies Record<string, FeatureDef>;
 
 export type FeatureId = keyof typeof FEATURES;

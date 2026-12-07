@@ -1,4 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import { defaultAiSettings, normalizeAiSettings, type AiSettings } from './ai/ai-settings';
+import { displayAiSettings } from './ai/ai-settings-tab';
 import { localDay } from './events/events-model';
 import { inheritedFor } from './journal/config';
 import { defaultJournalSettings, normalizeJournalSettings, type JournalSettings } from './journal/journal-settings';
@@ -34,6 +36,8 @@ export interface YearplanSettings {
 	savedFilters: SavedFilter[];
 	/** The settings tab last shown. */
 	settingsTab: SettingsTabId;
+	/** Plan with AI: Backend, model, how many Tasks the AI sees. */
+	ai: AiSettings;
 }
 
 export const DEFAULT_SETTINGS: YearplanSettings = {
@@ -46,6 +50,7 @@ export const DEFAULT_SETTINGS: YearplanSettings = {
 	customPeriods: [],
 	savedFilters: [],
 	settingsTab: 'general',
+	ai: defaultAiSettings(),
 };
 
 /** Saved data merged over the defaults (nested journal settings are filled in too). */
@@ -60,6 +65,7 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		customPeriods: normalizeCustomPeriods(saved?.customPeriods),
 		savedFilters: normalizeSavedFilters(saved?.savedFilters),
 		features: normalizeFeatures(saved?.features, saved?.reminders, saved?.journal),
+		ai: normalizeAiSettings(saved?.ai),
 	};
 }
 
@@ -121,6 +127,7 @@ export class YearplanSettingTab extends PluginSettingTab {
 		else if (tab === 'views') this.displayViews(el);
 		else if (tab === 'tasks') this.displayTasks(el);
 		else if (tab === 'journal') this.displayJournal(el);
+		else if (tab === 'ai') displayAiSettings(el, this.plugin, () => this.redraw());
 		else displayReminderSettings(el, this.plugin, () => this.redraw());
 	}
 

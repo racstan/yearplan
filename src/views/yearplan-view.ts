@@ -44,6 +44,10 @@ export interface ViewHost {
 	openSettings?: () => void;
 	/** Calendar links and events for the Events view. */
 	events?: EventsHub;
+	/** Whether Plan with AI is on and a Backend is installed. */
+	aiAvailable?: () => boolean;
+	/** Opens the Plan with AI window. */
+	planWithAi?: () => void;
 }
 
 const MODE_ICONS: Record<ViewMode, string> = {
@@ -395,6 +399,13 @@ export class YearplanView extends ItemView {
 			add.createSpan({ text: 'New task' });
 			setIcon(add.createSpan({ cls: 'yearplan-new-task-icon' }), 'plus');
 			add.addEventListener('click', () => this.capture());
+		}
+		if (this.host.aiAvailable?.() && this.host.planWithAi) {
+			const plan = this.host.planWithAi;
+			const ai = rail.createEl('button', { cls: 'yearplan-new-task yearplan-plan-ai' });
+			ai.createSpan({ text: 'Plan with AI' });
+			setIcon(ai.createSpan({ cls: 'yearplan-new-task-icon' }), 'sparkles');
+			ai.addEventListener('click', () => plan());
 		}
 
 		if (this.on('view.periods')) this.renderPeriods(rail, ctx, current);

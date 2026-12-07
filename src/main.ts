@@ -1,4 +1,6 @@
 import { Plugin } from 'obsidian';
+import { AiPlanner } from './ai/ai-service';
+import { PlanWithAiModal } from './ai/plan-modal';
 import { EventsHub } from './events/calendar-links';
 import type { FeatureId } from './features';
 import { TaskIndex } from './index/task-index';
@@ -21,6 +23,13 @@ export default class YearplanPlugin extends Plugin {
 	reminderTime = (): string => this.settings.reminders.defaultTime;
 	remindersOn = (): boolean => isEnabled(this.settings, 'reminders');
 	timeStatus = new TimeStatus(this);
+	ai = new AiPlanner(this);
+	/** Whether Plan with AI shows: switched on and a Backend installed. The view reads it through ViewHost. */
+	aiAvailable = (): boolean => this.ai.isAvailable();
+	/** Opens the Plan with AI window. */
+	planWithAi = (request = ''): void => {
+		if (this.ai.isAvailable()) new PlanWithAiModal(this.app, this.ai, request).open();
+	};
 	/** Redraw callbacks of open ```yearplan blocks; `applyFeatures` calls them. */
 	queryBlocks = new Set<() => void>();
 	private viewRibbon: HTMLElement | null = null;
@@ -71,6 +80,17 @@ export default class YearplanPlugin extends Plugin {
 		this.featureCommand('open-view', 'Open Yearplan', 'view', () => this.activateView());
 		this.featureCommand('clock-out', 'Clock out of the running task', 'timeTracking', () => this.timeStatus.clockOut());
 		this.register(this.index.onChange(() => this.timeStatus.sync()));
+		this.addCommand({
+			id: 'plan-with-ai',
+			name: 'Plan with AI',
+			checkCallback: (checking) => {
+				if (!this.ai.isAvailable()) return false;
+				if (!checking) this.planWithAi();
+				return true;
+			},
+		});
+		// Backend plugins may load after this one: redraw once all are loaded so the Plan with AI button shows.
+		this.app.workspace.onLayoutReady(() => this.refreshViews());
 		this.featureCommand('quick-capture', 'Quick capture task', 'view.quickCapture', async () => (await this.activateView())?.capture());
 		for (const v of TASK_VIEWS) {
 			this.addCommand({

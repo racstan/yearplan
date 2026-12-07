@@ -16,7 +16,7 @@ src/
   reminders/         Reminder scheduling (pure), ntfy client and queue, delivery by notice, desktop and ntfy, settings section. See reminders.md.
   query/             Pure query language (parse, run, group) for Query blocks and Saved filters, plus the code block adapter. See extras.md.
   (extras)           Natural-language dates, Postpone, Subtasks / Blocked-by, Time tracking: `tasks/` pure modules plus view hooks. See extras.md.
-  ai/                (Goal "ai") Backend adapters (from AI Scheduler), change sets, approval.
+  ai/                Plan with AI: Backend adapters (from AI Scheduler), Change sets, the Approval window. See ai.md.
 tests/               vitest unit tests for the pure modules.
 ```
 

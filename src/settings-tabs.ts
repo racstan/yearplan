@@ -1,9 +1,8 @@
 // Pure: the tabs of the settings page and which feature switches each one shows. Every id in `FEATURES` must be
-// listed in exactly one tab (a unit test checks it), so a new feature cannot be forgotten. Later tabs (task views,
-// AI) are added here.
+// listed in exactly one tab (a unit test checks it), so a new feature cannot be forgotten.
 import type { FeatureId } from './features';
 
-export type SettingsTabId = 'general' | 'views' | 'tasks' | 'journal' | 'reminders';
+export type SettingsTabId = 'general' | 'views' | 'tasks' | 'journal' | 'reminders' | 'ai';
 
 export interface SettingsTabDef {
 	id: SettingsTabId;
@@ -41,6 +40,7 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
 		name: 'Reminders',
 		features: ['reminders', 'reminders.notice', 'reminders.desktop', 'reminders.ntfy', 'reminders.leadTime', 'reminders.escalation', 'reminders.digest'],
 	},
+	{ id: 'ai', name: 'AI', features: ['ai', 'ai.claudian', 'ai.ohMyClaudian', 'ai.copilot'] },
 ];
 
 export const DEFAULT_SETTINGS_TAB: SettingsTabId = 'general';

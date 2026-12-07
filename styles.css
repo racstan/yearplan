@@ -2019,3 +2019,115 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+/* Plan with AI */
+.yearplan-plan-ai {
+	margin-top: var(--size-4-2);
+}
+
+.yearplan-ai .modal-content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.yearplan-ai-request {
+	width: 100%;
+	min-height: 6em;
+	resize: vertical;
+}
+
+.yearplan-ai-error {
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+	white-space: pre-wrap;
+}
+
+.yearplan-ai-wait {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	color: var(--text-muted);
+	padding: var(--size-4-4) 0;
+}
+
+.yearplan-ai-wait-icon {
+	display: inline-flex;
+	animation: yearplan-spin 1.2s linear infinite;
+}
+
+@keyframes yearplan-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.yearplan-ai-summary {
+	margin: 0;
+}
+
+.yearplan-ai-skipped summary {
+	cursor: pointer;
+	color: var(--text-warning);
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-ai-changes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	max-height: 55vh;
+	overflow-y: auto;
+}
+
+.yearplan-ai-change {
+	display: flex;
+	gap: var(--size-4-2);
+	align-items: flex-start;
+	padding: var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.yearplan-ai-change.is-rejected {
+	opacity: 0.5;
+}
+
+.yearplan-ai-change-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-1);
+	min-width: 0;
+	flex: 1;
+}
+
+.yearplan-ai-change-head {
+	display: flex;
+	gap: var(--size-4-2);
+	flex-wrap: wrap;
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-ai-change-kind {
+	font-weight: var(--font-semibold);
+}
+
+.yearplan-ai-line {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	padding: var(--size-2-1) var(--size-4-1);
+	border-radius: var(--radius-s);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.yearplan-ai-line.is-before {
+	background: rgba(var(--color-red-rgb), 0.12);
+	text-decoration: line-through;
+	color: var(--text-muted);
+}
+
+.yearplan-ai-line.is-after {
+	background: rgba(var(--color-green-rgb), 0.12);
+}
