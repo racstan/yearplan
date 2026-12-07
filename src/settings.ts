@@ -137,8 +137,13 @@ export class YearplanSettingTab extends PluginSettingTab {
 		if (this.on('view')) {
 			this.switch(el, 'view.ribbon', 'Add an icon to the left ribbon.');
 			this.switch(el, 'view.quickCapture', 'Add a task from the planner or with a command.');
+			if (this.on('view.quickCapture')) this.switch(el, 'view.quickCapture.naturalDates', 'Pick dates out of what you type, like "tomorrow" or "due friday".');
 		}
 		this.switch(el, 'taskDetails', 'Edit a task in a window.');
+		this.switch(el, 'postpone', 'Move a task to later: +1 day, +1 week or next Monday, from the task window and the task menu.');
+		this.switch(el, 'subtasks', 'Show how many subtasks of a task are done, like 2/5.');
+		this.switch(el, 'dependencies', 'Mark a task as blocked by another task and show what blocks it.');
+		this.switch(el, 'timeTracking', 'Clock in and out on a task, with the time spent kept on its line and a status bar timer.');
 	}
 
 	private displayViews(el: HTMLElement): void {

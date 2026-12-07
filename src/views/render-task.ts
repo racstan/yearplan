@@ -2,6 +2,8 @@
 import { setIcon } from 'obsidian';
 import { isDone, type Priority, type Task } from '../tasks/task';
 import { formatEstimate } from '../tasks/fields';
+import { blockersOf, progressOf } from '../tasks/hierarchy';
+import { formatRunning, runningMinutes } from '../tasks/time-tracking';
 import { formatTimeRange, parseTimeBlock, stripTimeRange } from './time-block';
 import type { ViewContext } from './view-context';
 import { attachReminderMenu, showReminderMenu } from './reminder-menu';
@@ -53,6 +55,7 @@ export function renderTaskRow(parent: HTMLElement, task: Task, ctx: ViewContext,
 	if (task.startDate) chip(chips, 'start', 'play', `Start ${shortDate(ctx, task.startDate)}`);
 	if (task.estimateMinutes !== null) chip(chips, 'estimate', 'timer', formatEstimate(task.estimateMinutes));
 	if (ctx.reminders && task.reminders.length > 0) chip(chips, 'reminder', 'bell', String(task.reminders.length));
+	taskChips(chips, task, ctx);
 	if (chips.childElementCount === 0) chips.remove();
 	if (ctx.reminders && !isDone(task)) {
 		const bell = row.createDiv({ cls: 'clickable-icon yearplan-remind-btn', attr: { 'aria-label': 'Add reminder' } });
@@ -61,11 +64,27 @@ export function renderTaskRow(parent: HTMLElement, task: Task, ctx: ViewContext,
 			e.stopPropagation();
 			showReminderMenu(task, ctx, e);
 		});
-		attachReminderMenu(row, task, ctx);
 	}
+	if (!isDone(task)) attachReminderMenu(row, task, ctx);
 	row.addEventListener('click', (e) => openTask(task, ctx, e));
 	if (opts.draggable) makeDraggable(row, task);
 	return row;
+}
+
+/** The chips of the extras: subtask progress, Blocked, spent and running time. Each shows only while its switch is on. */
+function taskChips(chips: HTMLElement, task: Task, ctx: ViewContext): void {
+	if (ctx.subtasks) {
+		const { done, total } = progressOf(task, ctx.tasks);
+		if (total > 0) chip(chips, 'subtasks', 'list-checks', `${done}/${total}`).setAttr('aria-label', `${done} of ${total} subtasks done`);
+	}
+	if (ctx.dependencies && !isDone(task)) {
+		const blockers = blockersOf(task, ctx.tasks);
+		if (blockers.length > 0) chip(chips, 'blocked', 'lock', 'Blocked').setAttr('aria-label', `Blocked by: ${blockers.map((b) => b.description).join(', ')}`);
+	}
+	if (ctx.timeTracking) {
+		if (task.clockStart) chip(chips, 'clocked', 'alarm-clock', `⏱ ${formatRunning(runningMinutes(task, new Date()))}`).setAttr('aria-label', 'Clocked in');
+		else if (task.spentMinutes !== null) chip(chips, 'spent', 'hourglass', formatEstimate(task.spentMinutes)).setAttr('aria-label', 'Time spent');
+	}
 }
 
 /** A one-line pill for calendar cells. */

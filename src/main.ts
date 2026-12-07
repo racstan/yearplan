@@ -6,6 +6,7 @@ import { registerCarryOverBlock } from './journal/carry-over-block';
 import { Journal } from './journal/journal';
 import { ReminderService } from './reminders/reminder-service';
 import { TASK_VIEWS } from './task-views/task-views';
+import { TimeStatus } from './views/time-status';
 import { VIEW_TYPE_YEARPLAN, YearplanView } from './views/yearplan-view';
 import { DEFAULT_SETTINGS, isEnabled, mergeSettings, YearplanSettingTab, type YearplanSettings } from './settings';
 
@@ -18,6 +19,7 @@ export default class YearplanPlugin extends Plugin {
 	/** 'HH:mm' for date-only Reminders; the view reads it through ViewHost. */
 	reminderTime = (): string => this.settings.reminders.defaultTime;
 	remindersOn = (): boolean => isEnabled(this.settings, 'reminders');
+	timeStatus = new TimeStatus(this);
 	private viewRibbon: HTMLElement | null = null;
 	private journalRibbon: HTMLElement | null = null;
 
@@ -63,6 +65,8 @@ export default class YearplanPlugin extends Plugin {
 		registerCarryOverBlock(this);
 		this.registerView(VIEW_TYPE_YEARPLAN, (leaf) => new YearplanView(leaf, this));
 		this.featureCommand('open-view', 'Open Yearplan', 'view', () => this.activateView());
+		this.featureCommand('clock-out', 'Clock out of the running task', 'timeTracking', () => this.timeStatus.clockOut());
+		this.register(this.index.onChange(() => this.timeStatus.sync()));
 		this.featureCommand('quick-capture', 'Quick capture task', 'view.quickCapture', async () => (await this.activateView())?.capture());
 		for (const v of TASK_VIEWS) {
 			this.addCommand({
@@ -107,6 +111,7 @@ export default class YearplanPlugin extends Plugin {
 		if (!isEnabled(this.settings, 'view')) this.app.workspace.detachLeavesOfType(VIEW_TYPE_YEARPLAN);
 		else this.refreshViews();
 		this.reminders?.resync();
+		this.timeStatus.sync();
 	}
 
 	/** Redraws open Yearplan views, after a feature switch changed what they show. */

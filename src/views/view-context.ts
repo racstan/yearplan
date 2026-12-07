@@ -23,6 +23,16 @@ export interface ViewContext {
 	quickCapture: boolean;
 	/** Whether the task details window is on; off opens a Task's note line instead. */
 	taskDetails: boolean;
+	/** Whether natural-language dates in Quick capture are on. */
+	naturalDates: boolean;
+	/** Whether Postpone is on. */
+	postpone: boolean;
+	/** Whether subtask progress chips are on. */
+	subtasks: boolean;
+	/** Whether Blocked-by (chip and picker) is on. */
+	dependencies: boolean;
+	/** Whether time tracking is on. */
+	timeTracking: boolean;
 	goTo(mode: ViewMode, date: string): void;
 	/** Opens quick capture for `date` (default: the date shown), with `text` filled in. */
 	capture(date?: string, text?: string): void;

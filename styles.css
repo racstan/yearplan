@@ -1731,3 +1731,65 @@
 		grid-column: 1 / -1;
 	}
 }
+
+/* Extras: subtask progress, Blocked, time tracking, Postpone */
+
+.yearplan-chip-subtasks,
+
+.yearplan-chip-spent {
+
+	background: var(--background-primary-alt);
+
+}
+
+
+
+.yearplan-chip-blocked {
+
+	--yearplan-chip: var(--color-orange);
+
+}
+
+
+
+.yearplan-chip-clocked {
+
+	--yearplan-chip: var(--color-green);
+
+	font-weight: var(--font-semibold);
+
+}
+
+
+
+.yearplan-blockers {
+
+	margin: 0;
+
+	padding-left: var(--size-4-4);
+
+}
+
+
+
+.yearplan-details-postpone {
+
+	display: flex;
+
+	flex-wrap: wrap;
+
+	align-items: center;
+
+	gap: var(--size-4-2);
+
+	padding: var(--size-4-3) 0;
+
+}
+
+
+
+.yearplan-status-clock {
+
+	color: var(--color-green);
+
+}

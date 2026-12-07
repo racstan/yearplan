@@ -56,7 +56,7 @@ describe('featureTree and featureGroups', () => {
 			'tasks.tags',
 			'tasks.review',
 			'tasks.completed', 'tasks.table', 'tasks.board', 'tasks.roadmap', 'tasks.habits', 'tasks.events',
-			'taskDetails',
+			'taskDetails', 'postpone', 'subtasks', 'dependencies', 'timeTracking',
 		]);
 	});
 });

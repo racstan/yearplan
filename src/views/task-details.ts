@@ -3,10 +3,13 @@
 import { Modal, setIcon, type App } from 'obsidian';
 import { m as moment } from '../journal/moment';
 import { formatEstimate, formatReminder } from '../tasks/fields';
+import { blockersOf, progressOf } from '../tasks/hierarchy';
 import { recurrenceToText } from '../tasks/recurrence-rule';
+import { formatRunning, runningMinutes, runningTasks } from '../tasks/time-tracking';
 import { isDone, type Task } from '../tasks/task';
 import { defaultViewState } from './view-state';
-import { showReminderMenu } from './reminder-menu';
+import { BlockerPicker } from './blocker-picker';
+import { POSTPONE_CHOICES, showReminderMenu } from './reminder-menu';
 import { stripTimeRange } from './time-block';
 import type { TaskActions } from './task-actions';
 import type { ViewContext } from './view-context';
@@ -35,9 +38,10 @@ export function openTask(task: Task, ctx: ViewContext, e?: MouseEvent): void {
 
 /**
  * Opens the task details window outside the yearplan view (from a Reminder notice): builds the minimal context the
- * window and the Reminder menu read. `reminderTime` is 'HH:mm'.
+ * window and the Reminder menu read. `reminderTime` is 'HH:mm'. `extra` carries the switches of the extras and the
+ * known Tasks (for subtask progress, blockers and clocking).
  */
-export function openTaskDetails(app: App, task: Task, actions: TaskActions, reminderTime: string, reminders = true): void {
+export function openTaskDetails(app: App, task: Task, actions: TaskActions, reminderTime: string, reminders = true, extra: Partial<ViewContext> = {}): void {
 	const today = moment().format('YYYY-MM-DD');
 	const ctx: ViewContext = {
 		m: moment,
@@ -50,12 +54,18 @@ export function openTaskDetails(app: App, task: Task, actions: TaskActions, remi
 		reminders,
 		quickCapture: false,
 		taskDetails: true,
+		naturalDates: false,
+		postpone: false,
+		subtasks: false,
+		dependencies: false,
+		timeTracking: false,
 		goTo: () => {},
 		capture: () => {},
 		view: defaultViewState(),
 		patchView: () => {},
 		isFolded: () => false,
 		setFolded: () => {},
+		...extra,
 	};
 	new TaskDetailsModal(task, ctx).open();
 }
@@ -95,6 +105,22 @@ export class TaskDetailsModal extends Modal {
 		row('repeat', 'Recurrence', task.recurrence ? recurrenceToText(task.recurrence) : null);
 		row('timer', 'Effort estimate', task.estimateMinutes !== null ? formatEstimate(task.estimateMinutes) : null);
 		if (ctx.reminders) row('bell', task.reminders.length === 1 ? 'Reminder' : 'Reminders', task.reminders.map(formatReminder).join(', ') || null);
+		if (ctx.subtasks) {
+			const { done, total } = progressOf(task, ctx.tasks);
+			if (total > 0) row('list-checks', 'Subtasks', `${done} of ${total} done`);
+		}
+		if (ctx.timeTracking) {
+			const running = task.clockStart ? ` · running ${formatRunning(runningMinutes(task, new Date()))}` : '';
+			if (task.spentMinutes !== null || running) row('hourglass', 'Time spent', `${formatEstimate(task.spentMinutes ?? 0)}${running}`);
+		}
+		const blockers = ctx.dependencies ? blockersOf(task, ctx.tasks) : [];
+		if (blockers.length > 0) {
+			const r = list.createDiv({ cls: 'yearplan-details-row yearplan-details-blocked' });
+			setIcon(r.createSpan({ cls: 'yearplan-details-icon' }), 'lock');
+			r.createSpan({ cls: 'yearplan-details-label', text: 'Blocked by' });
+			const items = r.createEl('ul', { cls: 'yearplan-details-value yearplan-blockers' });
+			for (const b of blockers) items.createEl('li', { text: b.description });
+		}
 		row('tag', 'Tags', task.tags.join(' ') || null);
 		const where = task.path.replace(/\.md$/, '') + (task.sectionHeading ? ` › ${task.sectionHeading}` : '');
 		row('file-text', 'Note', where);
@@ -111,6 +137,33 @@ export class TaskDetailsModal extends Modal {
 				const remind = buttons.createEl('button', { text: 'Add reminder' });
 				remind.addEventListener('click', (e) => {
 					showReminderMenu(task, ctx, e);
+					this.close();
+				});
+			}
+		}
+		if (!isDone(task) && ctx.dependencies) {
+			const block = buttons.createEl('button', { text: 'Blocked by…' });
+			block.addEventListener('click', () => {
+				this.close();
+				new BlockerPicker(ctx.app, task, ctx.tasks, (blocker) => void ctx.actions.addBlocker(task, blocker, ctx.tasks)).open();
+			});
+		}
+		if (!isDone(task) && ctx.timeTracking) {
+			const clocked = task.clockStart !== null;
+			const clock = buttons.createEl('button', { text: clocked ? 'Clock out' : 'Clock in' });
+			clock.addEventListener('click', () => {
+				void ctx.actions.clock(task, !clocked, runningTasks(ctx.tasks));
+				this.close();
+			});
+		}
+		if (!isDone(task) && ctx.postpone) {
+			const post = el.createDiv({ cls: 'yearplan-details-postpone' });
+			buttons.before(post);
+			post.createSpan({ cls: 'yearplan-details-label', text: 'Postpone' });
+			for (const c of POSTPONE_CHOICES) {
+				const b = post.createEl('button', { text: c.label });
+				b.addEventListener('click', () => {
+					void ctx.actions.postpone(task, c.by);
 					this.close();
 				});
 			}

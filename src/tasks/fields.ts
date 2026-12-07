@@ -16,6 +16,12 @@ export function formatEstimate(minutes: number): string {
 	return m === 0 ? `${h}h` : `${h}h${m}m`;
 }
 
+/** 'YYYY-MM-DDTHH:mm' with a real date and time (the `[clock:: …]` value). */
+export function isValidClock(text: string): boolean {
+	const m = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d$/.exec(text);
+	return m !== null && isValidIsoDate(m[1]);
+}
+
 const UNIT_MINUTES = { m: 1, h: 60, d: 1440, w: 10080 } as const;
 
 /** 'YYYY-MM-DD HH:mm' or '<due|scheduled|start>[-|+<n><m|h|d|w>][@HH:mm]'. */

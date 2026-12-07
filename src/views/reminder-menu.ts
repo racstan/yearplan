@@ -2,18 +2,46 @@
 import { Menu, Modal, Notice, Setting, type App } from 'obsidian';
 import { quickReminders } from '../reminders/quick-reminders';
 import { formatReminder, parseReminder } from '../tasks/fields';
+import type { PostponeBy } from '../tasks/postpone';
 import type { Task } from '../tasks/task';
 import type { ViewContext } from './view-context';
 
+/** The Postpone choices shared by the row menu and the task details window. */
+export const POSTPONE_CHOICES: readonly { label: string; by: PostponeBy }[] = [
+	{ label: '+1 day', by: '1d' },
+	{ label: '+1 week', by: '1w' },
+	{ label: 'Next Monday', by: 'nextMonday' },
+];
+
+/** The "Postpone" submenu (a flat list where this Obsidian has no submenus). */
+function addPostponeItems(menu: Menu, task: Task, ctx: ViewContext): void {
+	menu.addItem((item) => {
+		item.setTitle('Postpone').setIcon('calendar-arrow-down');
+		const sub = (item as unknown as { setSubmenu?: () => Menu }).setSubmenu?.();
+		if (sub) {
+			for (const c of POSTPONE_CHOICES) sub.addItem((s) => s.setTitle(c.label).onClick(() => void ctx.actions.postpone(task, c.by)));
+		} else {
+			item.onClick(() => void ctx.actions.postpone(task, '1d'));
+		}
+	});
+}
+
+/** Whether the row menu has anything to offer. */
+export function hasTaskMenu(ctx: ViewContext): boolean {
+	return ctx.reminders || ctx.postpone;
+}
+
 export function showReminderMenu(task: Task, ctx: ViewContext, at: MouseEvent): void {
-	if (!ctx.reminders) return;
+	if (!hasTaskMenu(ctx)) return;
 	const menu = new Menu();
-	for (const q of quickReminders(task, new Date(), ctx.reminderTime)) {
+	if (ctx.postpone) addPostponeItems(menu, task, ctx);
+	if (ctx.postpone && ctx.reminders) menu.addSeparator();
+	for (const q of ctx.reminders ? quickReminders(task, new Date(), ctx.reminderTime) : []) {
 		menu.addItem((item) =>
 			item.setTitle(`Remind: ${q.label}`).setIcon('bell-plus').onClick(() => void ctx.actions.addReminder(task, q.reminder)),
 		);
 	}
-	menu.addItem((item) =>
+	if (ctx.reminders) menu.addItem((item) =>
 		item
 			.setTitle('Custom reminder…')
 			.setIcon('bell')
@@ -27,7 +55,7 @@ export function showReminderMenu(task: Task, ctx: ViewContext, at: MouseEvent): 
 				return true;
 			}).open()),
 	);
-	if (task.reminders.length > 0) {
+	if (ctx.reminders && task.reminders.length > 0) {
 		menu.addSeparator();
 		for (const r of task.reminders) {
 			menu.addItem((item) =>
@@ -45,7 +73,7 @@ export function showReminderMenu(task: Task, ctx: ViewContext, at: MouseEvent): 
 
 /** Right-click (or long press on touch) on `el` opens the Task's Reminder menu. */
 export function attachReminderMenu(el: HTMLElement, task: Task, ctx: ViewContext): void {
-	if (!ctx.reminders) return;
+	if (!hasTaskMenu(ctx)) return;
 	el.addEventListener('contextmenu', (e) => {
 		e.preventDefault();
 		e.stopPropagation();

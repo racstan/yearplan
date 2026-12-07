@@ -92,3 +92,25 @@ The user accepting or rejecting a Change set before it is applied.
 **Task view**:
 A list of Tasks in the yearplan view's main area, picked from the Tasks section of the sidebar (Today, Upcoming, Inbox, In progress, Flagged, Tags, Review, Completed). It replaces the Period mode while shown.
 _Avoid_: Filter, query, smart list
+
+## Extras
+
+**Postpone**:
+Moving a Task to later in one step (+1 day, +1 week, next Monday): its Start, Scheduled and Due dates shift together.
+_Avoid_: Snooze, defer, reschedule (that is a drag to another day)
+
+**Subtask**:
+A Task indented below another Task in the same note; the parent shows how many of its subtasks are done.
+_Avoid_: Child item, sub-item
+
+**Blocker**:
+An open Task that another Task waits for (the other Task's ⛔ lists the blocker's 🆔); the waiting Task shows as Blocked.
+_Avoid_: Dependency (the feature switch is "Blocked-by"), prerequisite
+
+**Clock in / Clock out**:
+Starting and stopping the timer on a Task. Clocking in writes `[clock:: …]` on its line; clocking out adds the elapsed minutes to the Spent time and removes it. One Task is clocked in at a time.
+_Avoid_: Start/stop timer, track
+
+**Spent time**:
+The total minutes clocked on a Task, kept as `[spent:: 1h30m]` on its line.
+_Avoid_: Actual time, logged time

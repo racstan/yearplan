@@ -7,7 +7,10 @@ import { withReminder } from '../reminders/quick-reminders';
 import { formatReminder } from '../tasks/fields';
 import type { Priority, Reminder, Task } from '../tasks/task';
 import type { Journal } from '../journal/journal';
-import { appendLine, captureLine, priorityLine, replaceTaskLine, roadmapDatesLine, statusLine, timeBlockLine, type CaptureInput } from './line-edit';
+import { addBlocker } from '../tasks/hierarchy';
+import type { PostponeBy } from '../tasks/postpone';
+import { isClockedIn } from '../tasks/time-tracking';
+import { appendLine, captureLine, clockLine, postponeLine, priorityLine, replaceTaskLine, roadmapDatesLine, statusLine, timeBlockLine, type CaptureInput } from './line-edit';
 import { movedDates } from './calendar';
 import type { TimeRange } from './time-block';
 
@@ -75,6 +78,33 @@ export class TaskActions {
 	async removeReminder(task: Task, reminder: Reminder): Promise<void> {
 		const spec = formatReminder(reminder);
 		await this.rewrite(task, [serializeTask({ ...task, reminders: task.reminders.filter((r) => formatReminder(r) !== spec) })]);
+	}
+
+	/** Postpones the Task: its Start, Scheduled and Due dates move later (see `postponeTask`). */
+	async postpone(task: Task, by: PostponeBy): Promise<void> {
+		await this.rewrite(task, [postponeLine(task, by, moment().format('YYYY-MM-DD'), moment)]);
+	}
+
+	/** Clocks the Task in or out. Clocking in clocks out every other Task that is running (`all` = the known Tasks). */
+	async clock(task: Task, on: boolean, all: readonly Task[] = []): Promise<void> {
+		const now = new Date();
+		if (on) {
+			for (const other of all) {
+				if (isClockedIn(other) && !(other.path === task.path && other.lineNumber === task.lineNumber)) await this.rewrite(other, [clockLine(other, false, now)]);
+			}
+		}
+		await this.rewrite(task, [clockLine(task, on, now)]);
+	}
+
+	/** Makes `blocked` depend on `blocker`: `blocker` gets an id when it has none, `blocked` gets it in ⛔. */
+	async addBlocker(blocked: Task, blocker: Task, all: readonly Task[]): Promise<void> {
+		const next = addBlocker(blocked, blocker, all);
+		if (!next) {
+			new Notice('A task cannot block itself.');
+			return;
+		}
+		if (next.blocker.id !== blocker.id) await this.rewrite(blocker, [serializeTask(next.blocker)]);
+		await this.rewrite(blocked, [serializeTask(next.blocked)]);
 	}
 
 	/** Adds a captured Task to the end of `day`'s Daily note, creating the note when needed. */

@@ -166,7 +166,7 @@ export class YearplanView extends ItemView {
 		if (!this.on('view.quickCapture')) return;
 		const mode = this.mode;
 		const day = date ?? (mode === 'day' || mode === 'week' ? this.date : moment().format(ISO));
-		new QuickCaptureModal(this.app, this.actions, day, text).open();
+		new QuickCaptureModal(this.app, this.actions, day, text, this.on('view.quickCapture.naturalDates')).open();
 	}
 
 	private scheduleRender(): void {
@@ -213,6 +213,11 @@ export class YearplanView extends ItemView {
 			reminders: this.host.remindersOn?.() ?? false,
 			quickCapture: this.on('view.quickCapture'),
 			taskDetails: this.on('taskDetails'),
+			naturalDates: this.on('view.quickCapture.naturalDates'),
+			postpone: this.on('postpone'),
+			subtasks: this.on('subtasks'),
+			dependencies: this.on('dependencies'),
+			timeTracking: this.on('timeTracking'),
 			goTo: (mode, date) => this.goTo(mode, date),
 			capture: (date, text) => this.capture(date, text),
 			view: this.state,

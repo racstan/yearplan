@@ -173,3 +173,9 @@ https://github.com/obsidian-community/obsidian-projects (Apache License 2.0). Th
 ## ical.js
 
 https://github.com/kewisch/ical.js (Mozilla Public License 2.0). Used unmodified as a library dependency (npm `ical.js`, bundled into `main.js`) by the Events view to read .ics calendar files; none of its files are copied or changed in this repository. Its LICENSE is in the package. The calendar parsing in `src/events/ics.ts` is ported from AI Scheduler, the same author's plugin under the same license.
+
+## chrono-node
+
+
+
+https://github.com/wanasit/chrono (MIT License, Copyright (c) 2014 Wanasit Tanakitrungruang). Used unmodified as a library dependency (npm `chrono-node`, bundled into `main.js`) by the natural-language dates of Quick capture (`src/tasks/natural-dates.ts`); none of its files are copied or changed in this repository.

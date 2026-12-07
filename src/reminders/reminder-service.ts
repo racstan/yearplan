@@ -196,7 +196,13 @@ export class ReminderService {
 			void this.actions.open(current, true);
 			return;
 		}
-		openTaskDetails(this.app, current, this.actions, this.s.defaultTime);
+		openTaskDetails(this.app, current, this.actions, this.s.defaultTime, true, {
+			tasks: this.plugin.index.store.all(),
+			postpone: this.on('postpone'),
+			subtasks: this.on('subtasks'),
+			dependencies: this.on('dependencies'),
+			timeTracking: this.on('timeTracking'),
+		});
 	}
 
 	private click(m: ReminderMoment): string | undefined {

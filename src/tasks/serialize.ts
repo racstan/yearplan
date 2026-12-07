@@ -34,6 +34,8 @@ export function serializeTask(task: Task, format: TaskFormat = 'emoji'): string 
 	out += field('⛔', 'dependsOn', task.dependsOn.length ? task.dependsOn.join(',') : null);
 	out += field('🆔', 'id', task.id);
 	if (task.estimateMinutes !== null) out += ` [estimate:: ${formatEstimate(task.estimateMinutes)}]`;
+	if (task.spentMinutes !== null) out += ` [spent:: ${formatEstimate(task.spentMinutes)}]`;
+	if (task.clockStart) out += ` [clock:: ${task.clockStart}]`;
 	for (const r of task.reminders) out += ` [remind:: ${formatReminder(r)}]`;
 	if (task.goal) out += ` [goal:: ${task.goal}]`;
 	if (task.blockLink) out += ` ${task.blockLink}`;

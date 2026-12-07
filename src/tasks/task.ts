@@ -47,6 +47,10 @@ export interface Task extends TaskLocation {
 	// yearplan fields (Dataview-style inline fields in both formats)
 	estimateMinutes: number | null;
 	reminders: Reminder[];
+	/** 'YYYY-MM-DDTHH:mm' while the Task is clocked in, else null (`[clock:: …]`). */
+	clockStart: string | null;
+	/** Total minutes tracked (`[spent:: 1h30m]`), or null. */
+	spentMinutes: number | null;
 	goal: string | null;
 	/** The line as read; '' for tasks built in code. */
 	originalMarkdown: string;

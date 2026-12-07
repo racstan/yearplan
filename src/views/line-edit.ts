@@ -1,6 +1,9 @@
 // Pure edits of a note's text for the yearplan view: replace a Task's line (guarded by the line as read),
 // build a quick-capture line, and append a line. Line endings of the note are kept. No `obsidian` import.
+import type { MomentFn } from '../journal/period';
 import { parseEstimate } from '../tasks/fields';
+import { postponeTask, type PostponeBy } from '../tasks/postpone';
+import { clockIn, clockOut } from '../tasks/time-tracking';
 import { parseTaskLine } from '../tasks/parse';
 import { serializeTask, type TaskFormat } from '../tasks/serialize';
 import { statusFromSymbol, type Priority, type Task } from '../tasks/task';
@@ -77,4 +80,14 @@ export function captureLine(input: CaptureInput, format: TaskFormat = 'emoji'): 
 	const estimate = input.estimate ? parseEstimate(input.estimate) : null;
 	if (estimate !== null) task.estimateMinutes = estimate;
 	return serializeTask(task, format);
+}
+
+/** The Task line after Postpone: Start, Scheduled and Due moved as `postponeTask` says. */
+export function postponeLine(task: Task, by: PostponeBy, today: string, m: MomentFn, format: TaskFormat = 'emoji'): string {
+	return serializeTask({ ...task, ...postponeTask(task, by, today, m) }, format);
+}
+
+/** The Task line clocked in or out at `now`. */
+export function clockLine(task: Task, on: boolean, now: Date, format: TaskFormat = 'emoji'): string {
+	return serializeTask(on ? clockIn(task, now) : clockOut(task, now), format);
 }
