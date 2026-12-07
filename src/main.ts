@@ -1,4 +1,5 @@
 import { Plugin } from 'obsidian';
+import { EventsHub } from './events/calendar-links';
 import type { FeatureId } from './features';
 import { TaskIndex } from './index/task-index';
 import { registerCarryOverBlock } from './journal/carry-over-block';
@@ -12,6 +13,7 @@ export default class YearplanPlugin extends Plugin {
 	settings: YearplanSettings = { ...DEFAULT_SETTINGS };
 	index = new TaskIndex(this.app, this);
 	journal = new Journal(this.app, this);
+	events = new EventsHub(this.app);
 	reminders: ReminderService | null = null;
 	/** 'HH:mm' for date-only Reminders; the view reads it through ViewHost. */
 	reminderTime = (): string => this.settings.reminders.defaultTime;
@@ -101,6 +103,7 @@ export default class YearplanPlugin extends Plugin {
 		this.journalRibbon = sync(this.journalRibbon, isEnabled(this.settings, 'journal.ribbon'), () =>
 			this.addRibbonIcon('calendar-days', "Open today's Daily note", () => void this.journal.openPeriodicNote('day')),
 		);
+		if (!isEnabled(this.settings, 'tasks.events')) this.events.forget();
 		if (!isEnabled(this.settings, 'view')) this.app.workspace.detachLeavesOfType(VIEW_TYPE_YEARPLAN);
 		else this.refreshViews();
 		this.reminders?.resync();
@@ -110,6 +113,13 @@ export default class YearplanPlugin extends Plugin {
 	refreshViews(): void {
 		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_YEARPLAN)) {
 			if (leaf.view instanceof YearplanView) leaf.view.render();
+		}
+	}
+
+	/** After calendar links changed: redraws open views, reading the calendars when the Events view is showing. */
+	reloadEvents(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_YEARPLAN)) {
+			if (leaf.view instanceof YearplanView) leaf.view.loadEvents(false);
 		}
 	}
 

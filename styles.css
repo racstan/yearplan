@@ -1629,3 +1629,105 @@
 	outline: 2px solid var(--text-normal);
 	outline-offset: -1px;
 }
+
+/* Events view */
+.yearplan-events-bar {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--size-4-1);
+	margin-bottom: var(--size-4-3);
+}
+
+.yearplan-event-error {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-events-head {
+	cursor: default;
+}
+
+.yearplan-events-head:hover {
+	background: none;
+}
+
+.yearplan-event {
+	display: grid;
+	grid-template-columns: 8em minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: var(--size-4-3);
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-m);
+	cursor: pointer;
+}
+
+.yearplan-event:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-event-time {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-event-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.yearplan-event-location {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-event-calendar {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	font-size: var(--font-ui-small);
+}
+
+.yearplan-event-dot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--yearplan-event-colour, var(--interactive-accent));
+}
+
+.yearplan-event-modal > * + * {
+	margin-top: var(--size-4-2);
+}
+
+.yearplan-event-description {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	max-height: 40vh;
+	overflow-y: auto;
+}
+
+.yearplan-events-status {
+	margin-top: var(--size-4-1);
+}
+
+.yearplan-events-status.mod-warning {
+	color: var(--text-error);
+}
+
+@media (max-width: 600px) {
+	.yearplan-event {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.yearplan-event-time {
+		grid-column: 1 / -1;
+	}
+}

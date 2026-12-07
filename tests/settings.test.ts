@@ -61,8 +61,8 @@ describe('features', () => {
 describe('task view settings and state', () => {
 	it('defaults, fills and drops unknown task views', async () => {
 		const { mergeSettings } = await import('../src/settings');
-		expect(mergeSettings(null).taskViews).toEqual({ upcomingDays: 14, stallDays: 14 });
-		expect(mergeSettings({ taskViews: { upcomingDays: 7 } as never }).taskViews).toEqual({ upcomingDays: 7, stallDays: 14 });
+		expect(mergeSettings(null).taskViews).toEqual({ upcomingDays: 14, stallDays: 14, eventsDays: 14 });
+		expect(mergeSettings({ taskViews: { upcomingDays: 7 } as never }).taskViews).toEqual({ upcomingDays: 7, stallDays: 14, eventsDays: 14 });
 		expect(mergeSettings({ view: { taskView: 'flagged' } as never }).view.taskView).toBe('flagged');
 		expect(mergeSettings({ view: { taskView: 'gone' } as never }).view.taskView).toBeNull();
 	});

@@ -7,11 +7,11 @@ import type { FeatureId } from '../features';
 import { openHabitTasks } from './habits-model';
 import { roadmapBar } from './roadmap-model';
 
-export const TASK_VIEW_IDS = ['today', 'upcoming', 'inbox', 'inProgress', 'flagged', 'tags', 'review', 'completed', 'table', 'board', 'roadmap', 'habits'] as const;
+export const TASK_VIEW_IDS = ['today', 'upcoming', 'inbox', 'inProgress', 'flagged', 'tags', 'review', 'completed', 'table', 'board', 'roadmap', 'habits', 'events'] as const;
 export type TaskViewId = (typeof TASK_VIEW_IDS)[number];
 
 /** How a view draws: foldable groups of rows, a table, or a board. */
-export type TaskViewKind = 'list' | 'table' | 'board' | 'roadmap' | 'habits';
+export type TaskViewKind = 'list' | 'table' | 'board' | 'roadmap' | 'habits' | 'events';
 
 export interface TaskViewDef {
 	id: TaskViewId;
@@ -39,6 +39,7 @@ export const TASK_VIEWS: readonly TaskViewDef[] = [
 	{ id: 'board', kind: 'board', name: 'Board', icon: 'kanban', featureId: 'tasks.board', empty: 'No tasks' },
 	{ id: 'roadmap', kind: 'roadmap', name: 'Roadmap', icon: 'gantt-chart', featureId: 'tasks.roadmap', empty: 'No open task has a start, scheduled or due date' },
 	{ id: 'habits', kind: 'habits', name: 'Habits', icon: 'repeat', featureId: 'tasks.habits', empty: 'No recurring tasks' },
+	{ id: 'events', kind: 'events', name: 'Events', icon: 'calendar-days', featureId: 'tasks.events', empty: 'No events' },
 ];
 
 export function isTaskViewId(v: unknown): v is TaskViewId {
@@ -54,9 +55,11 @@ export interface TaskViewOptions {
 	upcomingDays: number;
 	/** Review: a start date or a created date older than this many days is stalled or long undated. */
 	stallDays: number;
+	/** Events looks this many days past today. */
+	eventsDays: number;
 }
 
-export const DEFAULT_TASK_VIEW_OPTIONS: TaskViewOptions = { upcomingDays: 14, stallDays: 14 };
+export const DEFAULT_TASK_VIEW_OPTIONS: TaskViewOptions = { upcomingDays: 14, stallDays: 14, eventsDays: 14 };
 
 export function defaultTaskViewOptions(): TaskViewOptions {
 	return { ...DEFAULT_TASK_VIEW_OPTIONS };
@@ -199,6 +202,9 @@ export function taskViewGroups(id: TaskViewId, tasks: Task[], today: string, opt
 		case 'habits':
 			// One open occurrence per habit; the habits view draws the history itself.
 			return nonEmpty([group('habits', 'Habits', openHabitTasks(tasks))]);
+		case 'events':
+			// Calendar events are not Tasks; the Events view and the rail count read them from the calendar hub.
+			return [];
 		case 'completed': {
 			const first = addDays(today, -COMPLETED_DAYS);
 			const doneOn = (t: Task): string | null => (t.status.type === 'DONE' ? t.doneDate : t.cancelledDate);
@@ -223,5 +229,7 @@ export function taskViewCount(id: TaskViewId, tasks: Task[], today: string, opts
 export function normalizeTaskViewOptions(saved: unknown): TaskViewOptions {
 	const s = (saved && typeof saved === 'object' ? saved : {}) as Partial<Record<keyof TaskViewOptions, unknown>>;
 	const pick = (v: unknown, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 365 ? v : d);
-	return { upcomingDays: pick(s.upcomingDays, DEFAULT_TASK_VIEW_OPTIONS.upcomingDays), stallDays: pick(s.stallDays, DEFAULT_TASK_VIEW_OPTIONS.stallDays) };
+	return { upcomingDays: pick(s.upcomingDays, DEFAULT_TASK_VIEW_OPTIONS.upcomingDays), stallDays: pick(s.stallDays, DEFAULT_TASK_VIEW_OPTIONS.stallDays),
+		eventsDays: pick(s.eventsDays, DEFAULT_TASK_VIEW_OPTIONS.eventsDays),
+	};
 }

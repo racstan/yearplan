@@ -1,4 +1,5 @@
 import { App, PluginSettingTab, Setting } from 'obsidian';
+import { localDay } from './events/events-model';
 import { inheritedFor } from './journal/config';
 import { defaultJournalSettings, normalizeJournalSettings, type JournalSettings } from './journal/journal-settings';
 import { DEFAULT_FORMATS, PERIODS, PERIOD_NAMES, type Period } from './journal/period';
@@ -184,6 +185,61 @@ export class YearplanSettingTab extends PluginSettingTab {
 		this.switch(el, 'tasks.board', 'Tasks as cards in columns by status or priority; drag a card to change it.');
 		this.switch(el, 'tasks.roadmap', 'Open Tasks as bars on a timeline from start to due date; drag a bar to change the dates.');
 		this.switch(el, 'tasks.habits', 'Recurring Tasks as habits, with streaks and a heatmap of the last 26 weeks.');
+		this.switch(el, 'tasks.events', 'Events from calendar links (.ics), listed by day. Read only when the view opens or you press Refresh.');
+		if (this.on('tasks.events')) this.displayEvents(el, days);
+	}
+
+	private displayEvents(el: HTMLElement, days: (name: string, desc: string, key: keyof TaskViewOptions) => Setting): void {
+		days('Event days ahead', 'How many days ahead the Events view looks.', 'eventsDays');
+		const hub = this.plugin.events;
+		const today = (): string => localDay(new Date());
+		const list = el.createDiv();
+		const draw = () => {
+			list.empty();
+			for (const link of hub.links) {
+				new Setting(list)
+					.setName(link.name)
+					.setDesc('Calendar link (kept on this device only)')
+					.addExtraButton((b) => b.setIcon('trash').setTooltip('Remove').onClick(() => {
+						hub.remove(link.id);
+						this.plugin.reloadEvents();
+						draw();
+					}));
+			}
+		};
+		draw();
+		let name = '';
+		let url = '';
+		let status: HTMLElement | null = null;
+		const say = (text: string, error = false) => {
+			status?.setText(text);
+			status?.toggleClass('mod-warning', error);
+		};
+		const add = new Setting(el)
+			.setName('Add a calendar link')
+			.setDesc('A name and the secret .ics address of a calendar (https:// or webcal://). Anyone with the address can read the calendar; it is not synced.')
+			.addText((t) => t.setPlaceholder('Name').onChange((v) => (name = v)))
+			.addText((t) => t.setPlaceholder('https://…/basic.ics').onChange((v) => (url = v)))
+			.addButton((b) => b.setButtonText('Test').onClick(async () => {
+				say('Testing…');
+				try {
+					const n = await hub.test(url, today(), this.plugin.settings.taskViews.eventsDays);
+					say(n === 1 ? 'Works: 1 event in the coming days.' : `Works: ${n} events in the coming days.`);
+				} catch (e) {
+					say(e instanceof Error ? e.message : 'The calendar could not be read.', true);
+				}
+			}))
+			.addButton((b) => b.setButtonText('Add').setCta().onClick(() => {
+				try {
+					hub.add(name, url);
+				} catch (e) {
+					say(e instanceof Error ? e.message : 'The link could not be added.', true);
+					return;
+				}
+				this.plugin.reloadEvents();
+				this.redraw();
+			}));
+		status = add.descEl.createDiv({ cls: 'yearplan-events-status' });
 	}
 
 	private displayJournal(el: HTMLElement): void {

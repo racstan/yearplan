@@ -6,6 +6,9 @@ import type { Journal } from '../journal/journal';
 import { PERIOD_NAMES, PERIODS } from '../journal/period';
 import type { TaskIndex } from '../index/task-index';
 import { isOpen } from '../tasks/task';
+import type { EventsHub } from '../events/calendar-links';
+import type { EventsEnv } from '../events/render-events';
+import { eventsOnDay } from '../events/events-model';
 import { renderTaskView } from '../task-views/render-task-view';
 import { taskViewCount, taskViewDef, TASK_VIEWS, type TaskViewId, type TaskViewOptions } from '../task-views/task-views';
 import { isFeatureOn, type FeatureId, type Features } from '../features';
@@ -32,6 +35,8 @@ export interface ViewHost {
 	remindersOn?: () => boolean;
 	/** Opens Yearplan's settings tab. */
 	openSettings?: () => void;
+	/** Calendar links and events for the Events view. */
+	events?: EventsHub;
 }
 
 const MODE_ICONS: Record<ViewMode, string> = {
@@ -90,7 +95,48 @@ export class YearplanView extends ItemView {
 
 	/** Shows task view `id` in the main area (nothing happens when it is off). */
 	openTaskView(id: TaskViewId): void {
-		if (this.on('tasks') && this.on(taskViewDef(id).featureId)) this.update({ taskView: id });
+		if (!this.on('tasks') || !this.on(taskViewDef(id).featureId)) return;
+		this.update({ taskView: id });
+		if (id === 'events') this.loadEvents(false);
+	}
+
+	/** Whether the Events view is on and a calendar is linked: the only case that may touch the network. */
+	private get eventsHub(): EventsHub | null {
+		const hub = this.host.events;
+		return hub && this.on('tasks') && this.on('tasks.events') && hub.links.length > 0 ? hub : null;
+	}
+
+	/** Reads the calendars (those without fresh events, or all when `force`) and redraws. No timer: only on open and Refresh. */
+	loadEvents(force: boolean): void {
+		const hub = this.eventsHub;
+		if (!hub) {
+			this.render();
+			return;
+		}
+		const days = this.host.settings.taskViews.eventsDays;
+		const pending = hub.load(moment().format(ISO), days, force);
+		this.render();
+		void pending.then(() => {
+			if (this.contentEl.isConnected) this.render();
+		});
+	}
+
+	private eventsEnv(hub: EventsHub): EventsEnv {
+		return {
+			hub,
+			days: this.host.settings.taskViews.eventsDays,
+			refresh: () => this.loadEvents(true),
+			openSettings: this.host.openSettings,
+		};
+	}
+
+	/** Open count of a task view: Tasks, or for Events the events today (from what is already read). */
+	private countOf(id: TaskViewId, ctx: ViewContext): number {
+		if (id === 'events') {
+			const hub = this.eventsHub;
+			return hub ? eventsOnDay(hub.snapshot().events, ctx.today) : 0;
+		}
+		return taskViewCount(id, ctx.tasks, ctx.today, this.host.settings.taskViews);
 	}
 
 	private get date(): string {
@@ -103,6 +149,7 @@ export class YearplanView extends ItemView {
 		this.registerDomEvent(this.contentEl, 'keydown', (e) => this.onKey(e));
 		this.stop = this.host.index.onChange(() => this.scheduleRender());
 		this.render();
+		this.loadEvents(false);
 	}
 
 	async onClose(): Promise<void> {
@@ -194,10 +241,11 @@ export class YearplanView extends ItemView {
 		this.renderRail(shell.createDiv({ cls: 'yearplan-rail' }), ctx, mode, taskView);
 		const main = shell.createDiv({ cls: 'yearplan-main' });
 		if (taskView) {
-			const count = taskViewCount(taskView, ctx.tasks, ctx.today, this.host.settings.taskViews);
+			const count = this.countOf(taskView, ctx);
 			this.renderTaskViewBar(main.createDiv({ cls: 'yearplan-topbar' }), taskView, count);
 			const tvBody = main.createDiv({ cls: 'yearplan-body yearplan-mode-taskview' });
-			renderTaskView(tvBody, ctx, taskView, this.host.settings.taskViews);
+			const hub = this.host.events;
+			renderTaskView(tvBody, ctx, taskView, this.host.settings.taskViews, taskView === 'events' && hub ? this.eventsEnv(hub) : undefined);
 			tvBody.scrollTop = scrollTop;
 			return;
 		}
@@ -321,7 +369,7 @@ export class YearplanView extends ItemView {
 				row.toggleClass('is-active', v.id === current);
 				setIcon(row.createSpan({ cls: 'yearplan-nav-icon' }), v.icon);
 				row.createSpan({ cls: 'yearplan-nav-label', text: v.name });
-				const n = taskViewCount(v.id, ctx.tasks, ctx.today, this.host.settings.taskViews);
+				const n = this.countOf(v.id, ctx);
 				if (n > 0) row.createSpan({ cls: 'yearplan-count', text: String(n) });
 				const open = () => this.openTaskView(v.id);
 				row.addEventListener('click', open);

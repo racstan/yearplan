@@ -154,8 +154,8 @@ describe('sorting', () => {
 
 describe('options', () => {
 	it('normalizes with defaults', () => {
-		expect(normalizeTaskViewOptions(undefined)).toEqual({ upcomingDays: 14, stallDays: 14 });
-		expect(normalizeTaskViewOptions({ upcomingDays: 30, stallDays: 0 })).toEqual({ upcomingDays: 30, stallDays: 14 });
-		expect(normalizeTaskViewOptions({ upcomingDays: '3' })).toEqual({ upcomingDays: 14, stallDays: 14 });
+		expect(normalizeTaskViewOptions(undefined)).toEqual({ upcomingDays: 14, stallDays: 14, eventsDays: 14 });
+		expect(normalizeTaskViewOptions({ upcomingDays: 30, stallDays: 0 })).toEqual({ upcomingDays: 30, stallDays: 14, eventsDays: 14 });
+		expect(normalizeTaskViewOptions({ upcomingDays: '3' })).toEqual({ upcomingDays: 14, stallDays: 14, eventsDays: 14 });
 	});
 });

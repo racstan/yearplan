@@ -169,3 +169,7 @@ SOFTWARE.
 ## obsidian-projects
 
 https://github.com/obsidian-community/obsidian-projects (Apache License 2.0). The Table and Board views were designed with its Table and Board views in mind; no code was copied, so no file carries its copyright header. If code is ported later, the files must keep its copyright and state that they were changed, as Apache-2.0 requires.
+
+## ical.js
+
+https://github.com/kewisch/ical.js (Mozilla Public License 2.0). Used unmodified as a library dependency (npm `ical.js`, bundled into `main.js`) by the Events view to read .ics calendar files; none of its files are copied or changed in this repository. Its LICENSE is in the package. The calendar parsing in `src/events/ics.ts` is ported from AI Scheduler, the same author's plugin under the same license.
