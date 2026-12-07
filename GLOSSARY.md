@@ -88,3 +88,7 @@ _Avoid_: Patch, diff, suggestion
 
 **Approval**:
 The user accepting or rejecting a Change set before it is applied.
+
+**Task view**:
+A list of Tasks in the yearplan view's main area, picked from the Tasks section of the sidebar (Today, Upcoming, Inbox, In progress, Flagged, Tags, Review, Completed). It replaces the Period mode while shown.
+_Avoid_: Filter, query, smart list

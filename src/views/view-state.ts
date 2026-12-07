@@ -1,8 +1,11 @@
 // Pure: the yearplan view's remembered state (mode, date shown, folded rail and sections).
+import { isTaskViewId, type TaskViewId } from '../task-views/task-views';
 import { VIEW_MODES, type ViewMode } from './calendar';
 
 export interface ViewState {
 	mode: ViewMode;
+	/** The task view shown instead of the period mode, or null. */
+	taskView: TaskViewId | null;
 	/** 'YYYY-MM-DD' shown last; '' means today. */
 	date: string;
 	railCollapsed: boolean;
@@ -11,7 +14,7 @@ export interface ViewState {
 }
 
 export function defaultViewState(): ViewState {
-	return { mode: 'month', date: '', railCollapsed: false, folded: {} };
+	return { mode: 'month', taskView: null, date: '', railCollapsed: false, folded: {} };
 }
 
 export function normalizeViewState(saved: unknown): ViewState {
@@ -23,6 +26,7 @@ export function normalizeViewState(saved: unknown): ViewState {
 	}
 	return {
 		mode: VIEW_MODES.includes(s.mode as ViewMode) ? (s.mode as ViewMode) : d.mode,
+		taskView: isTaskViewId(s.taskView) ? s.taskView : null,
 		date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : d.date,
 		railCollapsed: typeof s.railCollapsed === 'boolean' ? s.railCollapsed : d.railCollapsed,
 		folded,

@@ -6,6 +6,8 @@ import type { Journal } from '../journal/journal';
 import { PERIOD_NAMES, PERIODS } from '../journal/period';
 import type { TaskIndex } from '../index/task-index';
 import { isOpen } from '../tasks/task';
+import { renderTaskView } from '../task-views/render-task-view';
+import { taskViewCount, taskViewDef, TASK_VIEWS, type TaskViewId, type TaskViewOptions } from '../task-views/task-views';
 import { isFeatureOn, type FeatureId, type Features } from '../features';
 import { effectiveMode, enabledModes, ISO, MODE_NAMES, periodRange, periodTitle, stepPeriod, tasksByDay, VIEW_MODES, weekDays, type ViewMode } from './calendar';
 import { QuickCaptureModal } from './quick-capture';
@@ -20,7 +22,7 @@ import type { ViewState } from './view-state';
 export const VIEW_TYPE_YEARPLAN = 'yearplan-view';
 
 export interface ViewHost {
-	settings: { view: ViewState; features: Features };
+	settings: { view: ViewState; features: Features; taskViews: TaskViewOptions };
 	saveSettings(): Promise<void>;
 	index: TaskIndex;
 	journal: Journal;
@@ -80,6 +82,17 @@ export class YearplanView extends ItemView {
 		return effectiveMode(this.state.mode, enabledModes(this.host.settings.features));
 	}
 
+	/** The task view shown: the saved one while it and the task views are on, else null (the period mode shows). */
+	private get taskView(): TaskViewId | null {
+		const id = this.state.taskView;
+		return id && this.on('tasks') && this.on(taskViewDef(id).featureId) ? id : null;
+	}
+
+	/** Shows task view `id` in the main area (nothing happens when it is off). */
+	openTaskView(id: TaskViewId): void {
+		if (this.on('tasks') && this.on(taskViewDef(id).featureId)) this.update({ taskView: id });
+	}
+
 	private get date(): string {
 		return this.state.date || moment().format(ISO);
 	}
@@ -131,12 +144,12 @@ export class YearplanView extends ItemView {
 	private goTo(requested: ViewMode, date: string): void {
 		const mode = effectiveMode(requested, enabledModes(this.host.settings.features));
 		if (!mode) return;
-		this.update({ mode, date: date === moment().format(ISO) ? '' : date });
+		this.update({ mode, taskView: null, date: date === moment().format(ISO) ? '' : date });
 	}
 
 	private step(dir: -1 | 1): void {
 		const mode = this.mode;
-		if (!mode) return;
+		if (!mode || this.taskView) return;
 		this.goTo(mode, stepPeriod(moment(this.date, ISO), mode, dir).format(ISO));
 	}
 
@@ -167,7 +180,8 @@ export class YearplanView extends ItemView {
 	render(): void {
 		const scrollTop = this.contentEl.querySelector('.yearplan-body')?.scrollTop ?? 0;
 		const timeline = this.contentEl.querySelector('.yearplan-timeline-scroll');
-		const mode = this.mode;
+		const taskView = this.taskView;
+		const mode = taskView ? null : this.mode;
 		const timelineTop = timeline && this.renderedMode === mode ? timeline.scrollTop : null;
 		this.renderedMode = mode;
 		const root = this.contentEl;
@@ -175,8 +189,16 @@ export class YearplanView extends ItemView {
 		const ctx = this.context();
 		const shell = root.createDiv({ cls: 'yearplan-shell' });
 		shell.toggleClass('is-rail-collapsed', this.state.railCollapsed);
-		this.renderRail(shell.createDiv({ cls: 'yearplan-rail' }), ctx, mode);
+		this.renderRail(shell.createDiv({ cls: 'yearplan-rail' }), ctx, mode, taskView);
 		const main = shell.createDiv({ cls: 'yearplan-main' });
+		if (taskView) {
+			const count = taskViewCount(taskView, ctx.tasks, ctx.today, this.host.settings.taskViews);
+			this.renderTaskViewBar(main.createDiv({ cls: 'yearplan-topbar' }), taskView, count);
+			const tvBody = main.createDiv({ cls: 'yearplan-body yearplan-mode-taskview' });
+			renderTaskView(tvBody, ctx, taskView, this.host.settings.taskViews);
+			tvBody.scrollTop = scrollTop;
+			return;
+		}
 		if (!mode) {
 			const empty = main.createDiv({ cls: 'yearplan-empty' });
 			setIcon(empty.createDiv({ cls: 'yearplan-empty-icon' }), 'calendar-off');
@@ -233,7 +255,7 @@ export class YearplanView extends ItemView {
 		if (!folded) fill(sec.createDiv({ cls: 'yearplan-rail-section-body' }));
 	}
 
-	private renderRail(rail: HTMLElement, ctx: ViewContext, current: ViewMode | null): void {
+	private renderRail(rail: HTMLElement, ctx: ViewContext, current: ViewMode | null, taskView: TaskViewId | null): void {
 		const brand = rail.createDiv({ cls: 'yearplan-brand' });
 		setIcon(brand.createSpan({ cls: 'yearplan-brand-icon' }), 'calendar-range');
 		brand.createSpan({ cls: 'yearplan-brand-name', text: 'Yearplan' });
@@ -257,6 +279,7 @@ export class YearplanView extends ItemView {
 		}
 
 		if (this.on('view.periods')) this.renderPeriods(rail, ctx, current);
+		if (this.on('tasks')) this.renderTaskViews(rail, ctx, taskView);
 		if (this.on('journal')) this.renderJournal(rail);
 	}
 
@@ -286,6 +309,30 @@ export class YearplanView extends ItemView {
 		});
 	}
 
+	/** Tasks section: one row per task view that is on, with its open count. */
+	private renderTaskViews(rail: HTMLElement, ctx: ViewContext, current: TaskViewId | null): void {
+		const views = TASK_VIEWS.filter((v) => this.on(v.featureId));
+		if (views.length === 0) return;
+		this.section(rail, 'section:tasks', 'Tasks', (el) => {
+			for (const v of views) {
+				const row = el.createDiv({ cls: 'yearplan-nav-row', attr: { role: 'button', tabindex: '0' } });
+				row.toggleClass('is-active', v.id === current);
+				setIcon(row.createSpan({ cls: 'yearplan-nav-icon' }), v.icon);
+				row.createSpan({ cls: 'yearplan-nav-label', text: v.name });
+				const n = taskViewCount(v.id, ctx.tasks, ctx.today, this.host.settings.taskViews);
+				if (n > 0) row.createSpan({ cls: 'yearplan-count', text: String(n) });
+				const open = () => this.openTaskView(v.id);
+				row.addEventListener('click', open);
+				row.addEventListener('keydown', (e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault();
+						open();
+					}
+				});
+			}
+		});
+	}
+
 	private renderPeriods(rail: HTMLElement, ctx: ViewContext, current: ViewMode | null): void {
 		this.section(rail, 'section:periods', 'Periods', (el) => {
 			const date = moment(this.date, ISO);
@@ -300,6 +347,17 @@ export class YearplanView extends ItemView {
 				row.addEventListener('click', () => this.goTo(mode, this.date));
 			}
 		});
+	}
+
+	private renderTaskViewBar(bar: HTMLElement, id: TaskViewId, count: number): void {
+		const toggle = bar.createDiv({
+			cls: 'clickable-icon yearplan-icon-button',
+			attr: { 'aria-label': this.state.railCollapsed ? 'Show sidebar' : 'Hide sidebar', role: 'button', tabindex: '0' },
+		});
+		setIcon(toggle, this.state.railCollapsed ? 'panel-left-open' : 'panel-left-close');
+		toggle.addEventListener('click', () => this.update({ railCollapsed: !this.state.railCollapsed }));
+		bar.createDiv({ cls: 'yearplan-period-title', text: taskViewDef(id).name });
+		bar.createSpan({ cls: 'yearplan-count yearplan-tv-total', text: String(count) });
 	}
 
 	private renderTopBar(bar: HTMLElement, current: ViewMode): void {

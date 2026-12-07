@@ -8,6 +8,7 @@ import { defaultReminderSettings, normalizeReminderSettings, type ReminderSettin
 import { displayReminderSettings } from './reminders/reminder-settings-tab';
 import { SETTINGS_TABS, normalizeSettingsTab, type SettingsTabId } from './settings-tabs';
 import { featureSwitch } from './settings-ui';
+import { defaultTaskViewOptions, normalizeTaskViewOptions, type TaskViewOptions } from './task-views/task-views';
 import { VIEW_MODES, MODE_NAMES } from './views/calendar';
 import { defaultViewState, normalizeViewState, type ViewState } from './views/view-state';
 
@@ -21,6 +22,8 @@ export interface YearplanSettings {
 	reminders: ReminderSettings;
 	/** On/off switch per feature (src/features.ts); off hides the feature and stops its work. */
 	features: Features;
+	/** Options of the task views (Upcoming days, Review stall days). */
+	taskViews: TaskViewOptions;
 	/** The settings tab last shown. */
 	settingsTab: SettingsTabId;
 }
@@ -31,6 +34,7 @@ export const DEFAULT_SETTINGS: YearplanSettings = {
 	reminders: defaultReminderSettings(),
 	features: defaultFeatures(),
 	view: defaultViewState(),
+	taskViews: defaultTaskViewOptions(),
 	settingsTab: 'general',
 };
 
@@ -42,6 +46,7 @@ export function mergeSettings(saved: Partial<YearplanSettings> | null | undefine
 		journal: normalizeJournalSettings(saved?.journal),
 		view: normalizeViewState(saved?.view),
 		reminders: normalizeReminderSettings(saved?.reminders),
+		taskViews: normalizeTaskViewOptions(saved?.taskViews),
 		features: normalizeFeatures(saved?.features, saved?.reminders, saved?.journal),
 	};
 }
@@ -102,6 +107,7 @@ export class YearplanSettingTab extends PluginSettingTab {
 	private displayTab(el: HTMLElement, tab: SettingsTabId): void {
 		if (tab === 'general') this.displayGeneral(el);
 		else if (tab === 'views') this.displayViews(el);
+		else if (tab === 'tasks') this.displayTasks(el);
 		else if (tab === 'journal') this.displayJournal(el);
 		else displayReminderSettings(el, this.plugin, () => this.redraw());
 	}
@@ -141,6 +147,39 @@ export class YearplanSettingTab extends PluginSettingTab {
 		}
 		for (const mode of VIEW_MODES) this.switch(el, `view.${mode}`, `Show the ${MODE_NAMES[mode]} view.`);
 		this.switch(el, 'view.periods', 'List periods in the sidebar.');
+	}
+
+	private displayTasks(el: HTMLElement): void {
+		if (!this.on('view')) {
+			el.createEl('p', { cls: 'setting-item-description', text: 'The Yearplan view is off. Turn it on in the general tab.' });
+			return;
+		}
+		const opts = this.plugin.settings.taskViews;
+		const days = (name: string, desc: string, key: keyof TaskViewOptions) =>
+			new Setting(el)
+				.setName(name)
+				.setDesc(desc)
+				.addText((text) =>
+					text.setValue(String(opts[key])).onChange(async (value) => {
+						const n = Number.parseInt(value, 10);
+						if (!Number.isFinite(n) || n < 1 || n > 365) return;
+						opts[key] = n;
+						await this.plugin.saveSettings();
+						this.plugin.refreshViews();
+					}),
+				);
+		this.switch(el, 'tasks', 'Task views in the sidebar: lists of Tasks by date, status, priority and tag.');
+		if (!this.on('tasks')) return;
+		this.switch(el, 'tasks.today', 'Tasks for today and overdue ones.');
+		this.switch(el, 'tasks.upcoming', 'Tasks in the coming days, by day.');
+		if (this.on('tasks.upcoming')) days('Upcoming days', 'How many days ahead the Upcoming view looks.', 'upcomingDays');
+		this.switch(el, 'tasks.inbox', 'Tasks with no date.');
+		this.switch(el, 'tasks.inProgress', 'Tasks you have started.');
+		this.switch(el, 'tasks.flagged', 'Tasks with high or highest priority.');
+		this.switch(el, 'tasks.tags', 'Open Tasks grouped by tag.');
+		this.switch(el, 'tasks.review', 'Overdue, stalled and long undated Tasks.');
+		if (this.on('tasks.review')) days('Review stall days', 'Days after which a start date or an undated Task counts as stalled.', 'stallDays');
+		this.switch(el, 'tasks.completed', 'Tasks finished in the last 30 days.');
 	}
 
 	private displayJournal(el: HTMLElement): void {

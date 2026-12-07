@@ -397,6 +397,42 @@
 	outline-offset: -2px;
 }
 
+/* Task views */
+.yearplan-tv-total {
+	margin-left: var(--size-4-1);
+}
+
+.yearplan-tv-group + .yearplan-tv-group {
+	margin-top: var(--size-4-4);
+}
+
+.yearplan-tv-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-m);
+	cursor: pointer;
+	color: var(--text-muted);
+	font-weight: var(--font-semibold);
+}
+
+.yearplan-tv-head:hover {
+	background: var(--background-modifier-hover);
+}
+
+.yearplan-tv-head .yearplan-count {
+	margin-left: 0;
+}
+
+.yearplan-tv-group.is-overdue .yearplan-tv-title {
+	color: var(--text-error);
+}
+
+.yearplan-tv-rows.is-hidden {
+	display: none;
+}
+
 .yearplan-empty {
 	display: flex;
 	flex-direction: column;

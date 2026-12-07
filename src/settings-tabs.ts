@@ -3,7 +3,7 @@
 // AI) are added here.
 import type { FeatureId } from './features';
 
-export type SettingsTabId = 'general' | 'views' | 'journal' | 'reminders';
+export type SettingsTabId = 'general' | 'views' | 'tasks' | 'journal' | 'reminders';
 
 export interface SettingsTabDef {
 	id: SettingsTabId;
@@ -15,6 +15,11 @@ export interface SettingsTabDef {
 export const SETTINGS_TABS: readonly SettingsTabDef[] = [
 	{ id: 'general', name: 'General', features: ['view', 'view.ribbon', 'view.quickCapture', 'taskDetails'] },
 	{ id: 'views', name: 'Views', features: ['view.year', 'view.quarter', 'view.month', 'view.week', 'view.day', 'view.periods'] },
+	{
+		id: 'tasks',
+		name: 'Task views',
+		features: ['tasks', 'tasks.today', 'tasks.upcoming', 'tasks.inbox', 'tasks.inProgress', 'tasks.flagged', 'tasks.tags', 'tasks.review', 'tasks.completed'],
+	},
 	{
 		id: 'journal',
 		name: 'Journal',

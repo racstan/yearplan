@@ -46,7 +46,18 @@ describe('featureTree and featureGroups', () => {
 		const groups = featureGroups(defaultFeatures());
 		expect(groups.map((g) => g.area)).toEqual([...FEATURE_AREAS]);
 		expect(groups.flatMap((g) => g.rows.map((r) => r.id)).sort()).toEqual([...FEATURE_IDS].sort());
-		expect(groups.find((g) => g.area === 'Tasks')?.rows.map((r) => r.id)).toEqual(['taskDetails']);
+		expect(groups.find((g) => g.area === 'Tasks')?.rows.map((r) => r.id)).toEqual([
+			'tasks',
+			'tasks.today',
+			'tasks.upcoming',
+			'tasks.inbox',
+			'tasks.inProgress',
+			'tasks.flagged',
+			'tasks.tags',
+			'tasks.review',
+			'tasks.completed',
+			'taskDetails',
+		]);
 	});
 });
 

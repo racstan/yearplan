@@ -4,6 +4,7 @@ import { TaskIndex } from './index/task-index';
 import { registerCarryOverBlock } from './journal/carry-over-block';
 import { Journal } from './journal/journal';
 import { ReminderService } from './reminders/reminder-service';
+import { TASK_VIEWS } from './task-views/task-views';
 import { VIEW_TYPE_YEARPLAN, YearplanView } from './views/yearplan-view';
 import { DEFAULT_SETTINGS, isEnabled, mergeSettings, YearplanSettingTab, type YearplanSettings } from './settings';
 
@@ -61,6 +62,17 @@ export default class YearplanPlugin extends Plugin {
 		this.registerView(VIEW_TYPE_YEARPLAN, (leaf) => new YearplanView(leaf, this));
 		this.featureCommand('open-view', 'Open Yearplan', 'view', () => this.activateView());
 		this.featureCommand('quick-capture', 'Quick capture task', 'view.quickCapture', async () => (await this.activateView())?.capture());
+		for (const v of TASK_VIEWS) {
+			this.addCommand({
+				id: `open-task-view-${v.id}`,
+				name: `Open task view: ${v.name}`,
+				checkCallback: (checking) => {
+					if (!isEnabled(this.settings, v.featureId)) return false;
+					if (!checking) void this.activateView().then((view) => view?.openTaskView(v.id));
+					return true;
+				},
+			});
+		}
 		this.applyFeatures();
 	}
 

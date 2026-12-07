@@ -11,6 +11,7 @@ src/
                      answers queries (by date range, status, goal, file). Thin Obsidian adapter + pure core.
   journal/           Periodic notes: daily…yearly, templates, carry-over. See journal.md.
   views/             The yearplan view: Year / Quarter / Month / Week / Day timeline, task details. See views.md.
+  task-views/        List task views (Today, Upcoming, Inbox, ...) as pure groups plus their renderer. See task-views.md.
   reminders/         Reminder scheduling (pure), ntfy client and queue, delivery by notice, desktop and ntfy, settings section. See reminders.md.
   ai/                (Goal "ai") Backend adapters (from AI Scheduler), change sets, approval.
 tests/               vitest unit tests for the pure modules.
