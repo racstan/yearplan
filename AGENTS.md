@@ -1,8 +1,10 @@
 # yearplan
 
-Obsidian plugin: a year-first planner (goals → milestones → tasks), journal (periodic notes) and AI planning via Claudian, Oh My Claudian or Copilot. TypeScript, esbuild, vitest.
+Obsidian plugin: a year-first planner (year → quarter → month → week → day) with tasks, journal (periodic notes), reminders with ntfy, task views and AI planning via Claudian, Oh My Claudian or Copilot. No goals or milestones. TypeScript, esbuild, vitest.
 
 ## Rules
+
+- Modular: every feature can be switched on or off in settings; off hides all its UI (rail entry, view mode, command, ribbon icon, menu item, settings section) and stops its background work. New features ship with their switch.
 
 - License is PolyForm Noncommercial 1.0. Port code only from MIT/BSD/ISC/Apache-2.0 projects; put the source repo and its copyright at the top of each ported file and in `NOTICE.md`. Never copy from Operon, Kanban (GPL), Templater (AGPL), Task Genius (FSL) or Daily Notes Editor (no license). See `docs/adr/0001-polyform-noncommercial-license.md`.
 - Tasks are Tasks-plugin-format Markdown lines; the vault is the source of truth. See `docs/adr/0002-tasks-plugin-format.md`.
